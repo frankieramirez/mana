@@ -38,6 +38,8 @@ Historical failures and current published fixtures are development material. Con
 
 The test-quality row is a source-grounded hypothesis, not a claim that Mana has already deleted a contract test. Its current TDD paragraph says to skip internal collaborators and a database side channel; the actual contract decides whether such an observation is meaningful. Confirm both harmful rejection and preserved useful rejection before adopting a rewrite.
 
+Cast dropped its debugging and test references in 0.48.0, so rows 2 and 3 now apply to Sift's debugging reference and scan's testing reviewer.
+
 ## Structural and deterministic replacements
 
 When a check replaces an instruction, hold the check constant while measuring whether its explanatory prose still helps. First demonstrate that the known-bad case fails for the intended reason and legitimate variants pass. The proposed palette assertion check must accept installed-token-derived comparisons, before/after state comparisons and exact compiler-output fixtures outside its component-style scope. The completion and review-confidence fixes already have equivalent regression ownership; add no duplicate enforcement.

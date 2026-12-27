@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.48.0
+
+- `cast` is half as long. Graded against answer keys fixed beforehand, a one-sentence request passed all six build and repair runs, the same as the full skill, so the skill now holds what other work depends on: claiming the ticket, naming the branch, protecting uncommitted work, checking each criterion, the pull request format, and the report. How to build, debug, and test is left to the model.
+- The bundled comment review is gone from `cast`, along with its test-first, debugging, and spec-check guides. `banish` still reviews comments when you ask for it, and `sift` keeps the debugging guide.
+- Linear, Jira, local, and prose trackers moved to `references/other-trackers.md`, and Orca's card commands to `references/orca.md`, so a GitHub build loads neither.
+- The report leaves out rows with nothing to say. The Ticket row, the Validation row, and the criteria table always appear.
+
 ## 0.47.1
 
 - `trial` finds lines it used to miss. A checkbox counts at any indent, which is how `remedy` printed them for pasting. A line such as ` ```npm test``` ` no longer hides the rest of the description, because only a real opening and closing fence counts. A gap written as prose under the heading shows up in `trial backlog`, which now reads the same 90 days as the list.
