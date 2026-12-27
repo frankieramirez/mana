@@ -18,7 +18,12 @@ for arg in "$@"; do
   previous="$arg"
 done
 if [[ "$1" == api ]]; then
-  if [[ "$*" == *'/sub_issues'* ]]; then echo 101
+  if [[ "$*" == *'/sub_issues'* ]]; then
+    case "$mode" in
+      listed) printf '101\topen\t0\n102\tclosed\t0\n103\topen\t1\n' ;;
+      stale_closed|stale_assigned) printf '101\topen\t0\n' ;;
+      *) echo 101 ;;
+    esac
   elif [[ "$*" == *'/dependencies/blocked_by'* ]]; then
     case "$mode" in
       unsupported_open|unsupported_closed) echo 'HTTP 404' >&2; exit 1 ;;
@@ -40,18 +45,16 @@ if [[ "$1" == api ]]; then
           [[ " $* " != *' --paginate '* ]] || echo open ;;
       esac
     fi
-  elif [[ " $* " == *' repos/acme/widgets/issues/101 '* ]]; then echo task
   else echo "unexpected API: $*" >&2; exit 1
   fi
 elif [[ "$1" == issue && "$2" == view ]]; then
   case "$n:$jq_expr" in
-    101:.state) echo OPEN ;;
-    '101:.assignees | length') echo 0 ;;
-    101:.title) echo 'Ready candidate' ;;
-    101:.url) echo 'https://github.com/acme/widgets/issues/101' ;;
-    101:.body)
+    101:*.state,*.assignees*.labels*.title,*.url,*.body*)
+      [[ "$mode" != body_error ]] || { echo 'HTTP 500' >&2; exit 1; }
+      [[ "$mode" == stale_closed ]] && echo CLOSED || echo OPEN
+      [[ "$mode" == stale_assigned ]] && echo 1 || echo 0
+      printf '%s\n' task 'Ready candidate' 'https://github.com/acme/widgets/issues/101'
       case "$mode" in
-        body_error) echo 'HTTP 500' >&2; exit 1 ;;
         body_open|mixed|unsupported_open|body_unreadable|body_unknown|body_missing) echo 'Blocked by: #201' ;;
         all_closed|unsupported_closed) printf 'Blocked by: #201, #202\r\n' ;;
         multi_line) printf 'Blocked by: #202\n\nPart of #100\n\nBlocked by: #201\n' ;;
@@ -112,9 +115,18 @@ run_case 'transient native failure is unknown' native_error unknown 'cannot read
 run_case 'native permission failure is unknown' native_denied unknown 'cannot read native blockers for #101'
 run_case 'unknown native state is unknown' native_unknown unknown 'unknown native blocker state for #101'
 run_case 'missing native state is unknown' native_missing_state unknown 'unknown native blocker state for #101'
-run_case 'unreadable child body is unknown' body_error unknown 'cannot read blocker body for #101'
+run_case 'unreadable child is unknown' body_error unknown 'cannot read ticket #101'
 run_case 'unreadable body blocker is unknown' body_unreadable unknown 'cannot read blocker #201 for #101'
 run_case 'unknown body blocker state is unknown' body_unknown unknown 'unknown state for blocker #201 of #101'
 run_case 'missing body blocker state is unknown' body_missing unknown 'unknown state for blocker #201 of #101'
 run_case 'unsupported body dependency syntax is unknown' malformed unknown 'cannot parse blocker line for #101'
+run_case 'a child closed since the listing is skipped' stale_closed blocked
+run_case 'a child claimed since the listing is skipped' stale_assigned blocked
+
+# Children the listing already rules out are never read, and a ready one costs two reads.
+run_case 'listed closed and assigned children are skipped' listed ready
+calls=$(grep -cE '^(api|issue) ' "$TMP/log" || true)
+if [[ "$calls" == 3 ]] && ! grep -qE ' (102|103) ' "$TMP/log"; then echo 'ok frontier reads each candidate once'
+else printf 'FAIL frontier made %s calls\n' "$calls" >&2; cat "$TMP/log" >&2; fail=1
+fi
 [[ "$fail" == 0 ]]

@@ -58,7 +58,8 @@ def smoke_package(folder, contract, scratch):
     bindir.mkdir()
     # No ambient CLI, credential helper, Git config, or network client enters PATH.
     for command in ("bash", "python3", "sed", "tr", "expand", "fold", "mktemp", "rm", "head", "mv", "cat", "dirname", "basename", "date", "grep", "sort", "wc", "cut", "mkdir", "chmod", "env", "awk", "id"):
-        source = shutil.which(command)
+        # A version manager's python3 is a shim that needs the operator's HOME; use this interpreter.
+        source = sys.executable if command == "python3" else shutil.which(command)
         if source:
             (bindir / command).symlink_to(source)
     denied_log = scratch / "denied.log"

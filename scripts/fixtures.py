@@ -27,6 +27,7 @@ SUITES = [
     ('Augur source proof fixtures', PY + ['-m', 'unittest', 'discover', '-s', 'scripts', '-p', 'test_augur_proof.py']),
     ('PR attendance fixtures', ['scripts/test-ward.sh']),
     ('ultima audit fixtures', ['scripts/test-ultima.sh']),
+    ('validation turn fixtures', ['scripts/test-turn.sh']),
     ('control evidence fixtures', PY + ['scripts/test_control_evidence.py']),
     ('review merge fixtures', PY + ['scripts/test_review_merge.py']),
     ('persona synchronization fixtures', ['scripts/test-persona.sh']),
@@ -58,6 +59,22 @@ def workflow_classes():
     return sorted(classes)
 
 
+def isolated_env(environ=None):
+    """The caller's environment without its command wrappers.
+
+    A shell function exported by the operator beats the fake gh a fixture puts on PATH, and a
+    git wrapper script charges its startup to each of the thousands of git calls below. Drop
+    the functions and put Git's own binary directory first. Fixtures only use local repos.
+    """
+    env = {key: value for key, value in (os.environ if environ is None else environ).items()
+           if not key.startswith('BASH_FUNC_')}
+    found = subprocess.run(['git', '--exec-path'], env=env, stdout=subprocess.PIPE, text=True)
+    core = found.stdout.strip()
+    if found.returncode == 0 and os.access(os.path.join(core, 'git'), os.X_OK):
+        env['PATH'] = os.pathsep.join(filter(None, [core, env.get('PATH')]))
+    return env
+
+
 def run(label, command, env=None):
     started = time.monotonic()
     result = subprocess.run(command, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -66,9 +83,10 @@ def run(label, command, env=None):
 
 
 def main():
-    jobs = [(label, command, None) for label, command in SUITES]
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, [str(ROOT / 'evals/workflows'),
-                                                                     os.environ.get('PYTHONPATH')])))
+    base = isolated_env()
+    jobs = [(label, command, base) for label, command in SUITES]
+    env = dict(base, PYTHONPATH=os.pathsep.join(filter(None, [str(ROOT / 'evals/workflows'),
+                                                              base.get('PYTHONPATH')])))
     try:
         classes = workflow_classes()
     except Exception as error:  # an import error in a test module still has to fail the run
@@ -78,8 +96,10 @@ def main():
     heavy = 8
     jobs[heavy:heavy] = [('workflow grader fixtures (%s)' % name, PY + ['-m', 'unittest', name], env)
                          for name in classes]
-    # Twice the cores: many fixtures wait on subprocesses and sleeps rather than compute.
-    workers = int(os.environ.get('MANA_FIXTURE_JOBS') or 2 * (os.cpu_count() or 2))
+    # One per usable core. Twice that finished 2 to 4s sooner on 20 cores for 3 to 8% more CPU,
+    # and doubled the processes every other session on the machine had to share it with.
+    cores = len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else os.cpu_count() or 2
+    workers = int(os.environ.get('MANA_FIXTURE_JOBS') or cores)
     started, failed, slowest = time.monotonic(), [], ('', 0)
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = [pool.submit(run, *job) for job in jobs]

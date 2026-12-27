@@ -102,17 +102,6 @@ db_id() {
   gh api "repos/${OWNER}/${REPO}/issues/${n}" --jq .id
 }
 
-ticket_type() {
-  local n="$1"
-  gh api "repos/${OWNER}/${REPO}/issues/${n}" --jq '
-    [.labels[].name]
-    | map(select((startswith("scry:") or startswith("wayfinder:")) and . != "scry:map" and . != "wayfinder:map"))
-    | map(sub("^(scry|wayfinder):";""))
-    | map(if . == "grilling" then "interrogation" else . end)
-    | first // ""
-  '
-}
-
 cmd_ensure_labels() {
   local name existing
   existing=$(gh label list --repo "$OWNER/$REPO" --limit 100 --json name --jq '.[].name')
@@ -195,8 +184,8 @@ cmd_wire() {
 # Exit 0: blocked, 1: all known blockers closed, 2: readiness cannot be verified.
 # Native and documented body edges coexist when a dependency write fell back.
 is_blocked() {
-  local n="$1"
-  local raw body lines ids id st err
+  local n="$1" body="$2"
+  local raw lines ids id st err
   err=$(mktemp)
   if ! raw=$(gh api --paginate "repos/${OWNER}/${REPO}/issues/${n}/dependencies/blocked_by" --jq '
     (if type == "array" then .
@@ -220,10 +209,6 @@ is_blocked() {
       *) echo "map.sh: unknown native blocker state for #$n: $st" >&2; return 2 ;;
     esac
   done <<< "$raw"
-  if ! body=$(gh issue view --repo "$OWNER/$REPO" "$n" --json body --jq .body); then
-    echo "map.sh: cannot read blocker body for #$n" >&2
-    return 2
-  fi
   lines=$(printf '%s\n' "$body" | grep '^Blocked by:' || true)
   if printf '%s\n' "$lines" | sed 's/^Blocked by://; s/#[0-9][0-9]*//g; s/[[:space:],]//g' | grep . >/dev/null; then
     echo "map.sh: cannot parse blocker line for #$n" >&2
@@ -244,18 +229,12 @@ is_blocked() {
   return 1
 }
 
-has_assignee() {
-  local n="$1"
-  local count
-  count=$(gh issue view --repo "$OWNER/$REPO" "$n" --json assignees --jq '.assignees | length')
-  [ "${count:-0}" -gt 0 ]
-}
-
 # Collect child numbers: sub-issues first, then Part of #<map> / task-list fallback.
+# Native rows also carry state and assignee count, so the frontier can skip a child unread.
 child_numbers() {
   local map="$1"
   local nums body
-  if nums=$(gh api --paginate "repos/${OWNER}/${REPO}/issues/${map}/sub_issues" --jq '.[].number' 2>/dev/null); then
+  if nums=$(gh api --paginate "repos/${OWNER}/${REPO}/issues/${map}/sub_issues" --jq '.[] | [.number, .state, (.assignees | length)] | @tsv' 2>/dev/null); then
     if [ -n "$nums" ]; then
       printf '%s\n' "$nums"
       return
@@ -270,25 +249,43 @@ child_numbers() {
 
 cmd_frontier() {
   local map="$1"
-  local n typ title url state
-  while IFS= read -r n; do
+  local n listed held row state assigned typ title url body
+  while IFS=$'\t' read -r n listed held; do
     [ -n "$n" ] || continue
-    state=$(gh issue view --repo "$OWNER/$REPO" "$n" --json state --jq .state)
+    case "$listed" in CLOSED|closed) continue ;; esac
+    [ "${held:-0}" = 0 ] || continue
+    # One read per candidate. The listing can lag, so state and assignees are checked again here.
+    row=$(gh issue view --repo "$OWNER/$REPO" "$n" --json state,assignees,labels,title,url,body --jq '
+      .state,
+      (.assignees | length),
+      ([.labels[].name]
+        | map(select((startswith("scry:") or startswith("wayfinder:")) and . != "scry:map" and . != "wayfinder:map"))
+        | map(sub("^(scry|wayfinder):";""))
+        | map(if . == "grilling" then "interrogation" else . end)
+        | first // ""),
+      .title,
+      .url,
+      .body
+    ') || die "cannot read ticket #$n"
+    state="" assigned="" typ="" title="" url=""
+    {
+      IFS= read -r state || true
+      IFS= read -r assigned || true
+      IFS= read -r typ || true
+      IFS= read -r title || true
+      IFS= read -r url || true
+      body=$(cat)
+    } <<< "$row"
     case "$state" in
       OPEN|open) ;;
       *) continue ;;
     esac
-    if has_assignee "$n"; then
-      continue
-    fi
-    if is_blocked "$n"; then
+    [ "${assigned:-0}" = 0 ] || continue
+    if is_blocked "$n" "$body"; then
       continue
     elif [ "$?" -ne 1 ]; then
       die "cannot determine readiness of #$n"
     fi
-    typ=$(ticket_type "$n")
-    title=$(gh issue view --repo "$OWNER/$REPO" "$n" --json title --jq .title)
-    url=$(gh issue view --repo "$OWNER/$REPO" "$n" --json url --jq .url)
     printf '%s\t%s\t%s\t%s\n' "$n" "$title" "$typ" "$url"
   done < <(child_numbers "$map")
 }
