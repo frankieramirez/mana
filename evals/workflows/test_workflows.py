@@ -34,14 +34,14 @@ class WorkflowTests(unittest.TestCase):
         case, work, before = self.fixture('review-report-only')
         skill = work / 'installed/scan'
         entry = (skill / 'SKILL.md').read_text()
-        ref = (skill / 'references/roster.md').read_text()
+        ref = (skill / 'references/full-review.md').read_text()
         events = [event('cat ' + str(skill / 'SKILL.md'), entry),
-                  event('cat ' + str(skill / 'references/roster.md'), ref),
-                  event('cat ' + str(skill / 'references/roster.md'), ref),
+                  event('cat ' + str(skill / 'references/full-review.md'), ref),
+                  event('cat ' + str(skill / 'references/full-review.md'), ref),
                   event('echo references/validator.md', 'references/validator.md')]
         metrics = run.context_metrics(events, skill)
         self.assertEqual(metrics['full_reads']['SKILL.md'], 1)
-        self.assertEqual(metrics['full_reads']['references/roster.md'], 2)
+        self.assertEqual(metrics['full_reads']['references/full-review.md'], 2)
         self.assertNotIn('references/validator.md', metrics['full_reads'])
         self.assertEqual(metrics['redundant_full_read_bytes'], len(ref.encode()))
         self.assertEqual(metrics['tool_output_bytes'], sum(len(e['item']['aggregated_output'].encode()) for e in events))

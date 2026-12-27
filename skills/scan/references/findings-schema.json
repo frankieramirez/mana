@@ -6,7 +6,7 @@
   "required": ["reviewer", "findings", "residual_risks", "testing_gaps"],
   "properties": {
     "reviewer": {
-      "description": "Reviewer identifier; matches the artifact filename stem. One of protection-warrior, subtlety-rogue, havoc-demon-hunter, marksmanship-hunter, fire-mage, restoration-shaman, retribution-paladin, unholy-death-knight, balance-druid, demonology-warlock, windwalker-monk, lore-bard, augmentation-evoker, discipline-priest, the orchestrator's fast-pass, or havoc-demon-hunter-peer for the cross-model pass.",
+      "description": "Reviewer identifier; matches the artifact filename stem. One of protection-warrior, havoc-demon-hunter, discipline-priest, subtlety-rogue, unholy-death-knight, demonology-warlock, restoration-shaman, fire-mage, windwalker-monk, lead for the session's own reading, or havoc-demon-hunter-peer for the cross-model pass.",
       "type": "string"
     },
     "model": {
@@ -18,7 +18,7 @@
       "type": "boolean"
     },
     "findings": {
-      "description": "Each finding this persona will stand behind at confidence 50 or above. Empty when there are none.",
+      "description": "Each finding this reviewer will stand behind at confidence 50 or above. Empty when there are none.",
       "type": "array",
       "items": {
         "type": "object",

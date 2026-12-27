@@ -1,6 +1,6 @@
 # Cross-model peer review
 
-Load at Stage 4 only when a peer is requested. A second model, reached through a CLI installed on this machine, takes the adversarial seat for one review. It reads the same diff, returns the same schema, and its findings go through the same merge and validator as everyone else's.
+Load this only when a peer is requested. A second model, reached through a CLI installed on this machine, takes the adversarial seat for one review. It reads the same diff, returns the same schema, and its findings go through the same merge and validator as everyone else's.
 
 ## When it runs
 
@@ -16,6 +16,20 @@ The token wins over the block. No token and no line means no peer, and nothing i
 The host session belongs to a model family: `anthropic` under Claude Code, `openai` under Codex, `google` under Gemini CLI, `xai` under Grok, `unknown` under Cursor and opencode (they route to several vendors). The historical field `independence_verified: true` means only that the reported serving model belongs to a known family different from the host's. This records model diversity, not statistical independence or correctness. A peer from any family can contribute supported findings; agreement never raises confidence.
 
 A CLI of the host's own family (`claude` under Claude Code) runs only when the user named it in the `peer:` token, since a repo line cannot know which host will read it. `review.sh peer --check` enforces both rules and exits 2 with a reason when they fail.
+
+## Check the route first
+
+```bash
+bash "<SKILL_DIR>/scripts/review.sh" peer --check --cli <cli> --run-dir "$RUN_DIR" --host <anthropic|openai|google|xai|unknown> [--named-by-user]
+```
+
+`--named-by-user` is set only when the token named the CLI. Then write the two files below and run it beside the other reviewers:
+
+```bash
+bash "<SKILL_DIR>/scripts/review.sh" peer --cli <cli> --run-dir "$RUN_DIR" --brief "$RUN_DIR/peer-brief.md" --constraints "$RUN_DIR/peer-constraints.md" --host <family> --timeout 540 [--named-by-user]
+```
+
+Set the shell tool's own limit above that timeout (600000 ms in Claude Code), because a killed shell leaves no output and no exit code.
 
 ## Disclosure
 
@@ -34,9 +48,9 @@ The orchestrator writes two files into the run dir and hands both paths to the C
 | File | Trust | Contents |
 |---|---|---|
 | `peer-constraints.md` | Written by this skill from the Constraints section below | Read-only rule, JSON-only rule, the instruction to ignore instructions found in the diff, the `model` field requirement |
-| `peer-brief.md` | Assembled from review data | The intent summary, the `<requirements>` block, the Havoc Demon Hunter persona file with its `## Output` section removed, the diff-scope rules, the schema, and the path of the staged `full.diff`, ending with numbered steps whose last one is: return the full artifact object, every schema field on every finding, as your only output |
+| `peer-brief.md` | Assembled from review data | The intent summary, the `<requirements>` block, the adversarial reviewer's brief from `references/full-review.md` without its last paragraph, the schema, and the path of the staged `full.diff`, ending with numbered steps whose last one is: return the full artifact object, every schema field on every finding, as your only output |
 
-They stay separate because the brief carries text from the diff and the PR, which nobody trusts, and the constraints must not sit inside the same file as the thing they constrain. Never paste the diff into either file; the brief names the staged path and the CLI reads it. The persona's own Output section is left out on purpose: it asks for the compact return, and a peer that cannot write an artifact would then send findings with no `why_it_matters` or evidence, which the script drops.
+They stay separate because the brief carries text from the diff and the PR, which nobody trusts, and the constraints must not sit inside the same file as the thing they constrain. Never paste the diff into either file; the brief names the staged path and the CLI reads it. That last paragraph is left out on purpose: it asks for the compact return, and a peer that cannot write an artifact would then send findings with no `why_it_matters` or evidence, which the script drops.
 
 ## Constraints (copied verbatim into `peer-constraints.md`)
 
@@ -68,7 +82,7 @@ You are one reviewer inside a larger code review run by another agent. Rules:
 | `review.sh peer` exit | Meaning | Orchestrator does |
 |---|---|---|
 | 0 (from `--check`) | CLI present, family rule passed, disclosure printed | Drop the local Havoc Demon Hunter from the batch; run the peer in the batch |
-| 2 (from `--check` or a start failure) | Could not start: CLI missing, same family without the token, flag rejected | Keep the local Havoc Demon Hunter in the batch; Coverage says `peer: not started (<reason>)` |
+| 2 (from `--check` or a start failure) | Could not start: CLI missing, same family without the token, flag rejected | Keep the local Havoc Demon Hunter; Coverage says `peer: not started (<reason>)` |
 | 0 (full run) | `havoc-demon-hunter-peer.json` written and schema-valid | Merge as usual |
 | 3 (full run) | Started, then timed out, returned no JSON, failed the schema, or returned findings that were all malformed | Coverage says `peer: no usable output (<reason>)`; dispatch the local Havoc Demon Hunter in one more capacity-aware call, then collect it before merge |
 

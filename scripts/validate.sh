@@ -106,13 +106,11 @@ for s in skills/*/scripts/* scripts/*.sh; do
   head -1 "$s" | grep -q bash && { bash -n "$s" || err "$s does not parse"; }
 done
 
-# 5c. Every scan persona has the shared shape and its stub names its own file.
-for p in skills/scan/references/personas/*.md; do
-  stem=$(basename "$p" .md)
-  for h in '## Mandate' '## Where to look' '## Not a finding' '## Evidence bar' '## Output'; do
-    grep -qF "$h" "$p" || err "$p lacks '$h'"
-  done
-  grep -qF "\"reviewer\": \"$stem\"" "$p" || err "$p stub does not name $stem"
+# 5c. Every reviewer a full scan can pick is one the merge script and schema know by name.
+reviewers=$(sed -n 's/^| `\([a-z-]*\)` (.*/\1/p' skills/scan/references/full-review.md)
+[ -n "$reviewers" ] || err "skills/scan/references/full-review.md lists no reviewers"
+for r in $reviewers; do
+  grep -q "$r" skills/scan/references/findings-schema.json || err "findings-schema.json does not name reviewer $r"
 done
 
 # 5d. Every ultima lens has the shared shape and its stub names its own file.

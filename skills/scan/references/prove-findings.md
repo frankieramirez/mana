@@ -1,12 +1,12 @@
 # Prove what the review could not
 
-Load at Stage 5c, after the validator's verdicts are applied and pass 2 has run again. Paths beginning with `references/` or `scripts/` are relative to the skill directory.
+Load this when a blocking finding still rests on reading alone, after the checker's verdicts in a full review. Paths beginning with `references/` or `scripts/` are relative to the skill directory.
 
-Reviewers and the validator read code. Some findings stay a claim after both: the defect is plausible, the cited line is real, and nobody ran anything. When such a finding would block the merge, one small run of the real code settles it faster than another reader.
+Reviewers and the checker mostly read code. Some findings stay a claim after both: the defect is plausible, the cited line is real, and nobody ran anything. When such a finding would block the merge, one small run of the real code settles it faster than another reader.
 
 ## When to run
 
-Pick at most two findings from the final pass 2 `merged.json`. A finding qualifies when all of these hold:
+Pick at most two findings, from the final `merged.json` in a full review. A finding qualifies when all of these hold:
 
 - It is a primary P0 or P1 in `findings`, or a residual risk you judged would be P0 or P1 if real.
 - Its evidence is static: quoted lines, a traced path, an argument. Nothing in its evidence executed the code.
@@ -42,7 +42,7 @@ Keep each proof's files under `$RUN_DIR/proof-<n>/`, where `<n>` is the finding'
 
 A refuted P0 or P1 still shows in Dismissed with its proof, because a wrong proof is cheaper to catch there than a wrong merge. A residual risk that a run confirms becomes a primary finding at the severity you judged, with the run as its evidence.
 
-After applying outcomes, run pass 2 once more so numbering and counts stay final. Prune triage groups after drops.
+In a full review, run the merge with `--reconciled` once more so numbering and counts stay final.
 
 ## Coverage
 

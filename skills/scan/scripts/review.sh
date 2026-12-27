@@ -3,8 +3,8 @@
 #
 #   signals --base REF [--head REF]
 #       Classify the diff: executable versus prose lines, excluded files, path signals,
-#       risk words on added lines, and whether the small-diff lite path is even eligible.
-#       Prints one JSON object. Omit --head to diff the working tree, as Stage 1 does.
+#       risk words on added lines, and the size of review it calls for: quick under 100
+#       changed lines, else full. Prints one JSON object. Omit --head to diff the working tree.
 #
 #   merge RUN_DIR [--reconciled FILE] [--out FILE] [--roster a,b,c]
 #       Pass 1: read every reviewer artifact in RUN_DIR (plus RUN_DIR/returns/*.json for a
@@ -31,7 +31,7 @@
 #       only and runs nothing. Prints the requirements with a `control` record on each.
 #
 # Exit 4 from signals or merge means python3 is missing: follow the manual path in
-# references/finish-review.md instead. Everything here is python3 standard library inside
+# references/full-review.md instead. Everything here is python3 standard library inside
 # bash; there is no jq, no node, no pip package.
 
 set -euo pipefail
@@ -233,18 +233,8 @@ for f in files:
             risk.append({"path": f["path"], "line": ln, "word": m.group(1).lower()})
 signals["risk_words"] = risk
 
-blockers = []
-if executable_lines >= 40:
-    blockers.append(f"executable_lines {executable_lines} >= 40")
-if executable_lines == 0 and prose_lines == 0:
-    blockers.append("no reviewable lines")
-for k in ("migrations", "frontend", "api", "tests", "verification"):
-    if signals[k]:
-        blockers.append(f"signal {k}")
-for r in risk[:5]:
-    blockers.append(f"risk word {r['word']} at {r['path']}:{r['line']}")
-for p in unreadable:
-    blockers.append(f"unreadable {p}")
+# Lines a person or a model acts on. Tests count, docs and generated files do not.
+changed = executable_lines + prose_lines
 
 json.dump({
     "base": base, "head": head,
@@ -254,8 +244,9 @@ json.dump({
     "excluded": excluded,
     "files": files,
     "signals": signals,
-    "lite_eligible": not blockers,
-    "lite_blockers": blockers,
+    "unreadable": unreadable,
+    "changed_lines": changed,
+    "size": "full" if changed >= 100 or unreadable else "quick",
 }, sys.stdout, indent=1)
 print()
 PY
