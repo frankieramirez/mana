@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.46.1
+
+- `reveal` and `cast` can open and update pull requests in sessions that allow only `gh api`, such as cloud threads. `open-pr.sh` used to stop there with "cannot resolve repository". It now runs the same preflight, write, and mergeability check over REST on the origin repository, after confirming that GitHub holds the base commit origin served.
+- When a screenshot or recording cannot be uploaded, the pull request body names it as `Not attached:` instead of showing a broken picture with a local path.
+
 ## 0.46.0
 
 - A new skill, `trial`, collects what merged pull requests say was never tested, groups it by the device or place that can test it, and turns one place into a single pass of at most ten steps. It first drops lines a later change made moot and runs whatever the session can reach. Your one reply is recorded: each line is ticked in its own pull request with passed, failed, or dropped, and the date. `trial backlog` also reads older pull requests that admit a gap in prose.

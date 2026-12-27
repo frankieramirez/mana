@@ -109,6 +109,8 @@ git rev-parse HEAD "origin/<default>"
 git config branch.<current>.remote
 ```
 
+Where `gh repo view` is refused, `gh api repos/OWNER/REPO --jq .default_branch` gives the same name.
+
 When the names match, create the working branch now, before any edit, and never commit to the default branch:
 
 ```bash

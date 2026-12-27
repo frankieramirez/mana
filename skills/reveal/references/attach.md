@@ -1,6 +1,6 @@
 # Attach
 
-Ship the pull request with `scripts/open-pr.sh`. That script is the only place that runs `gh pr create` or `gh pr edit` with `--attach`.
+Ship the pull request with `scripts/open-pr.sh`. That script is the only place that creates or edits the pull request.
 
 ## Body
 
@@ -33,6 +33,8 @@ bash "<SKILL_DIR>/scripts/open-pr.sh" \
 
 `--title` is required when this branch has no pull request yet. The script looks up the current branch's PR. Existing: `gh pr edit --body-file` and `--attach`. None: `gh pr create`.
 
+Some cloud sessions refuse `gh pr` and `gh repo view` and allow only `gh api`. The script notices and runs the same steps over REST on the `origin` repository, with the same output and exit codes. Attach is always skipped there. A fork stops with an error, because its pull request belongs on the parent.
+
 The tree must be clean. Before writing, the script fetches the base from the repository selected by `gh` and runs `git merge-tree --write-tree`, leaving the index and working files untouched. Existing PRs supply their base. New PRs use `--base`, then `branch.<current>.base`, then the repository default. Creation explicitly passes that base to GitHub. Cross-repository existing PRs are rejected.
 
 `--check` runs only this preflight and needs no body or attachments. Exit 0 means clean, 4 means conflicts, and 1 means the check failed. Conflict diagnostics go to stderr. Both check and shipping output `base`, `base_sha`, `head_sha`, and `preflight` (`clean` or `conflicting`). Requires Git with `merge-tree --write-tree` support.
@@ -43,7 +45,9 @@ After a write, GitHub mergeability is read up to three times, two seconds apart.
 
 `--attach` is `path` or `path#alt`. Repeat the flag. Paths must not contain `#`.
 
-The script checks `gh --version` against 2.99.0 and the repo host against github.com. Older CLI, GitHub Enterprise Server, or a token the upload API refuses (an installation `ghs_` token): the PR still opens and attach is skipped. The script prints `attach` as `skipped` and a `reason`. Tell the caller to upgrade `gh` or use OAuth / a classic PAT.
+The script checks `gh --version` against 2.99.0 and the repo host against github.com. Older CLI, GitHub Enterprise Server, or a token the upload API refuses (an installation `ghs_` token): the PR still opens and attach is skipped. The script prints `attach` as `skipped` and a `reason`. Tell the caller what the reason asks for: a newer `gh`, or OAuth or a classic PAT.
+
+When attach is skipped, the script replaces each local image path in the body with `Not attached:` and its alt text, so nobody sees a broken picture. Proof that is text still fits in the body: when the reason is known before shipping, paste the command and the part of its output that shows the result in a `text` fence in place of the rendered image. For a real screenshot or recording, say in the report where the file is and that the pull request does not show it.
 
 Need write access to the repository. Images and GIFs cap at 10 MB. Video caps at 10 MB on Free and 100 MB on paid plans. The script rejects a file over 100 MB and an image over 10 MB.
 
