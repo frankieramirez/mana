@@ -28,6 +28,8 @@ def answer(data, plain):
     if shutil.which('jq'):
         sys.exit(subprocess.run(['jq', '-r', query], input=json.dumps(data).encode()).returncode)
     sys.stdout.buffer.write(plain.encode()); sys.exit(0)
+if any(a.startswith('repos/' + os.environ.get('UNTESTED_MISSING', ' ')) for a in args):
+    sys.exit('gh: Not Found (HTTP 404)')
 page = re.match(r'repos/([^/]+/[^/]+)/pulls\?state=(\w+)&.*per_page=(\d+)&page=(\d+)$', path)
 if page:
     rows = [p for p in store.get(page[1], []) if page[2] == 'all' or p['state'] == page[2]]
@@ -120,11 +122,61 @@ class Untested(unittest.TestCase):
         self.assertEqual([(r[1].split('/')[1], r[2], r[4]) for r in rows if r[0] == 'item'],
                          [('widget#3', 'open', 'Three.'), ('widget#1', '2026-12-20', 'One.'), ('other#1', '2026-12-20', 'Four.')])
 
+    def test_named_repositories_are_read_along_with_the_current_one(self):
+        line = '## Not tested yet\n\n- [ ] **iPhone**: %s\n'
+        self.store(pull(1, line % 'One.'), acme__other=[pull(1, line % 'Two.')])
+        ids = [r[1].rsplit('/', 1)[0] for r in self.rows('list', '--repo', 'acme/other') if r[0] == 'item']
+        self.assertEqual(ids, ['acme/widget#1', 'acme/other#1'])
+        self.assertIn('cannot read acme/gone', self.run_script('list', '--repo', 'acme/gone', code=1, UNTESTED_MISSING='acme/gone'))
+        self.assertIn('OWNER/REPO#42', self.run_script('add', '1', '--repo', 'acme/other', '--place', 'iPhone', '--text', 'X', code=1))
+        self.git('remote', 'remove', 'origin')
+        self.assertEqual(self.rows('list', '--repo', 'acme/other')[-1][1], '1')
+
+    def test_an_indented_checkbox_is_a_line_and_an_indented_bullet_is_detail(self):
+        self.store(pull(1, '## Not tested yet\n\n- [ ] **iPhone**: One.\n  - [ ] **iPhone**: Two.\n'
+                           '    - in landscape\n\t* [x] **iPhone**: Three.\n'))
+        rows = [r for r in self.rows('list') if r[0] == 'item']
+        self.assertEqual([r[4] for r in rows], ['One.', 'Two. - in landscape'])
+        self.run_script('close', rows[1][1], 'passed')
+        self.assertRegex(self.body(1), r'(?m)^- \[ \] \*\*iPhone\*\*: One\.\n  - \[x\] \*\*iPhone\*\*: Two\. \(Passed [0-9-]+\)$')
+
+    def test_lines_that_start_alike_keep_their_own_ids(self):
+        self.store(pull(1, '## Not tested yet\n\n- [ ] **iPhone**: Open Settings and\n  tap A.\n'
+                           '- [ ] **iPhone**: Open Settings and\n  tap B.\n'))
+        first, second = [r[1] for r in self.rows('list') if r[0] == 'item']
+        self.assertNotEqual(first, second)
+        self.run_script('close', second, 'passed')
+        self.assertEqual([r[4] for r in self.rows('list') if r[0] == 'item'], ['Open Settings and tap A.'])
+        self.assertTrue(self.run_script('add', '1', '--place', 'iPhone', '--text', 'Open Settings and tap A.').startswith('exists'))
+
+    def test_only_a_real_code_fence_hides_a_section(self):
+        section = '\n\n## Not tested yet\n\n- [ ] **iPhone**: Step.\n'
+        self.store(pull(1, '```npm test``` passes.' + section),
+                   pull(2, '````markdown\n```\nx\n```' + section + '````\n'),
+                   pull(3, '~~~\n```\n~~~' + section),
+                   pull(4, '```sh\nnpm test\n```' + section),
+                   pull(5, '```\n```sh' + section + '```\n'))
+        self.assertEqual([r[1].split('#')[1][0] for r in self.rows('list') if r[0] == 'item'], ['1', '3', '4'])
+
+    def test_a_sibling_heading_ends_the_section_and_crlf_lines_close(self):
+        self.store(pull(1, '## Not tested yet\r\n\r\n- [ ] **iPhone**: Step.\r\n\r\n## Checklist\r\n\r\n- [ ] **iPhone**: Other.\r\n'))
+        items = [r for r in self.rows('list') if r[0] == 'item']
+        self.assertEqual([r[4] for r in items], ['Step.'])
+        self.run_script('close', items[0][1], 'passed')
+        self.assertRegex(self.body(1), r'Step\. \(Passed [0-9-]+\)\r\n\r\n## Checklist\r\n\r\n- \[ \] ')
+
     def test_list_reads_every_page_and_stops_at_the_window(self):
         body = '## Not tested yet\n\n- [ ] **iPhone**: Step.\n'
         self.store(*[pull(n, body) for n in range(1, 231)], *[pull(n, body, merged='2026-10-01') for n in range(300, 500)])
         self.assertEqual(self.rows('list')[-1], ['total', '230', '230', '2026-12-01'])
         self.assertEqual(len((self.root / 'calls.log').read_text().splitlines()), 3)
+
+    def test_paging_follows_the_update_date_because_an_old_merge_can_be_edited_late(self):
+        body = '## Not tested yet\n\n- [ ] **iPhone**: Step.\n'
+        self.store(*[pull(n, body, updated='2026-12-24') for n in range(1, 100)],
+                   pull(100, body, merged='2026-10-01', updated='2026-12-23'),
+                   *[pull(n, body, merged='2026-12-19') for n in range(101, 111)])
+        self.assertEqual(self.rows('list')[-1][1], '109')
 
     def test_a_failed_read_is_never_an_empty_list(self):
         (self.root / 'prs.json').write_text('not json')
@@ -136,6 +188,7 @@ class Untested(unittest.TestCase):
                    pull(3, "It hasn\u2019t run against a live server."),
                    pull(4, 'Not tested on a phone.\n\n## Not tested yet\n\n- [ ] **iPhone**: Try it.\n'),
                    pull(5, 'Upstream notes: not tested on Windows.', login='dependabot[bot]'),
+                   pull(8, 'Upstream notes: not tested on Windows.', login='github-actions[bot]'),
                    pull(6, 'All tests passed. Notable run of luck.'),
                    pull(7, '```\nnot tested\n```\n'))
         rows = self.rows('loose')
@@ -144,6 +197,21 @@ class Untested(unittest.TestCase):
                           ('acme/widget#2', '**Not checked:** A real iPhone. Low battery.'),
                           ('acme/widget#3', "It hasn\u2019t run against a live server.")])
         self.assertEqual(rows[-1], ['total', '3', '6', '2026-12-01'])
+
+    def test_loose_reports_prose_under_the_heading_when_the_section_has_no_line(self):
+        self.store(pull(1, '## Not tested\n\nI could not test this\non a phone.\n\nCloses #9\n'),
+                   pull(2, '## Not tested yet\n\n<!-- one line per place -->\n\nThe widget on a locked iPhone.\n'),
+                   pull(3, '## Not tested yet\n\nNone. Everything ran here.\n'),
+                   pull(4, '## Not tested yet\n\n- [x] **iPhone**: Step. (Passed 2026-12-20)\n\nNot tried on Windows.\n'),
+                   pull(5, '## Not tested yet\n\n## Notes\n\nAll good.\n'))
+        self.assertEqual([(r[1], r[4]) for r in self.rows('loose') if r[0] == 'loose'],
+                         [('acme/widget#1', 'I could not test this on a phone.'),
+                          ('acme/widget#2', 'The widget on a locked iPhone.')])
+
+    def test_list_and_loose_read_the_same_window(self):
+        self.store()
+        since = {name: self.run_script(name).split('\t')[-1] for name in ('list', 'loose')}
+        self.assertEqual(since['list'], since['loose'])
 
     def test_close_ticks_one_line_and_leaves_every_other_byte(self):
         before = 'Intro\r\n\r\n## Not tested yet\r\n\r\n- [ ] **iPhone**: Open it. \r\n- [ ] **iPhone**: Shut it.\r\n\r\nCloses #9'

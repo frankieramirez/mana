@@ -144,7 +144,7 @@ A claim that only a real place can settle gets its own line, so someone holding 
 - A line is for a place this session cannot reach. Run anything it can reach. A check that was skipped, a suite that ran in part, or hosted CI that never started belongs in the validation record instead.
 - Join claims that one action answers. More than five lines usually means some of them could have been run here.
 - With nothing to list, leave the section out.
-- When updating a pull request, keep ticked lines and their results. When a later commit changes what a ticked line covered, add a new unticked line.
+- When updating a pull request, read its current description first and carry every line over, ticked or not, with its result. Drop an unticked line only when a later commit removed what it covers, or when you have now run it and the validation record says so. When a later commit changes what a ticked line covered, add a new unticked line.
 
 ## Closing line
 
