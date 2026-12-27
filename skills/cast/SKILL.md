@@ -270,7 +270,7 @@ Every row appears, in this order, even when the value is `none`. The criteria ta
 
 ## Scripts
 
-`scripts/tickets.sh` finds the next unclaimed ready ticket, claims it, and reads it, on GitHub (`git` and `gh` only), Linear, or Jira (`python3` and the tracker's environment variables). Exit 3 means the token cannot write. `tickets.sh -h` prints usage. `scripts/open-pr.sh` opens or edits the pull request with `--attach`. `scripts/conform.sh evidence` reads a project-control report without running anything.
+`scripts/tickets.sh` finds the next unclaimed ready ticket, claims it, and reads it, on GitHub (`git` and `gh` only), Linear, or Jira (`python3` and the tracker's environment variables). Exit 3 means the token cannot write. `tickets.sh -h` prints usage. `scripts/open-pr.sh` opens or edits the pull request with `--attach`. `scripts/conform.sh evidence` reads a project-control report without running anything. `scripts/turn.sh -- <command>` runs a full suite when no other session on the machine is running one.
 
 ## References
 

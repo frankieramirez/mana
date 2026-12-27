@@ -17,6 +17,8 @@ A format command that rewrites the whole tree is fine after a merge. A lint comm
 
 ## Run
 
+Run a full suite through `bash "<SKILL_DIR>/scripts/turn.sh" -- <command>`, with a compound command wrapped as `bash -c '<command>'`. Sessions on one machine then take turns, because a suite sizes its workers for every core and several at once fail on timeouts. It exits with the command's own code. After 240 seconds without a turn it runs anyway, so a tool call with a time limit still finishes; when the host can run it in the background and report completion, add `--wait 1800`. Run focused tests directly.
+
 Typecheck first. Then the tests that cover the conflicted files. Then the project's broader suite if it is cheap (under a couple of minutes) or if the docs say to run it after a merge. Format last so the commit is clean.
 
 Fix failures the merge caused. A failure that already existed on `HEAD` before the operation: record it under Open and leave it.

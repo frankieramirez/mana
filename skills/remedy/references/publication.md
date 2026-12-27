@@ -53,6 +53,8 @@ Aggregate `files_changed` again after any re-dispatch; a fully reverted file dro
 Each fixer ran only the tests around its own edit. Now run the project's full validation **once** over the combined diff, since that is the only way to see two fixes interacting.
 
 1. Run the project's validation command: the `Validation:` line in the `## Agent skills` block of `CLAUDE.md` or `AGENTS.md` when one exists, else the test suite, typecheck, and lint the project's conventions name. Run it once for the whole diff.
+
+   Run a full suite through `bash "<SKILL_DIR>/scripts/turn.sh" -- <command>`, with a compound command wrapped as `bash -c '<command>'`. Sessions on one machine then take turns, because a suite sizes its workers for every core and several at once fail on timeouts. It exits with the command's own code. After 240 seconds without a turn it runs anyway, so a tool call with a time limit still finishes; when the host can run it in the background and report completion, add `--wait 1800`. Run focused tests directly.
 2. **Green** → step 6.
 3. **Red on files fixers changed** → one inline diagnose-and-fix pass, then re-run. That fix landed after verification, so rebuild `fixes.diff` and rerun the step 4b check over the whole fix-list. Still red: do **not** commit; report it as a blocker in the summary with the test output.
 4. **Red only on files no fixer touched** → pre-existing. Proceed, and add a commit footer: `Note: <test> was already failing before these changes.`

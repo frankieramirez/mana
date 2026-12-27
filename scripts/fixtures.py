@@ -27,6 +27,7 @@ SUITES = [
     ('Augur source proof fixtures', PY + ['-m', 'unittest', 'discover', '-s', 'scripts', '-p', 'test_augur_proof.py']),
     ('PR attendance fixtures', ['scripts/test-ward.sh']),
     ('ultima audit fixtures', ['scripts/test-ultima.sh']),
+    ('validation turn fixtures', ['scripts/test-turn.sh']),
     ('control evidence fixtures', PY + ['scripts/test_control_evidence.py']),
     ('review merge fixtures', PY + ['scripts/test_review_merge.py']),
     ('persona synchronization fixtures', ['scripts/test-persona.sh']),

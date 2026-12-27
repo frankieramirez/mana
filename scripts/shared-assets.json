@@ -81,6 +81,14 @@
       ]
     },
     {
+      "source": "skills/cast/scripts/turn.sh",
+      "destinations": [
+        "skills/remedy/scripts/turn.sh",
+        "skills/mend/scripts/turn.sh",
+        "skills/ward/scripts/turn.sh"
+      ]
+    },
+    {
       "source": "skills/setup-mana/references/triage-labels.md",
       "destinations": [
         "skills/attune/references/triage-labels.md"
