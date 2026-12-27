@@ -92,6 +92,9 @@ elif a[:2] == ['issue', 'view']:
     elif q == '.assignees | length': print(len(d['assignees']))
     elif q == '.assignees[].login': print('\n'.join(d['assignees']))
     elif q == '.labels[].name': print('\n'.join(d['labels']))
+    elif opt('--json') == 'state,assignees,labels,title,url,body':
+        kind = next((x.split(':')[1] for x in d['labels'] if x.startswith('scry:') and x != 'scry:map'), '')
+        print('\n'.join([d['state'], str(len(d['assignees'])), kind, d['title'], d['url'], d['body']]))
     elif 'map(select(. !=' in q:
         print(','.join(x for x in d['assignees'] if x != 'fixture'))
     elif '@tsv' in q:
