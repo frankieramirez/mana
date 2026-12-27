@@ -58,6 +58,22 @@ def workflow_classes():
     return sorted(classes)
 
 
+def isolated_env(environ=None):
+    """The caller's environment without its command wrappers.
+
+    A shell function exported by the operator beats the fake gh a fixture puts on PATH, and a
+    git wrapper script charges its startup to each of the thousands of git calls below. Drop
+    the functions and put Git's own binary directory first. Fixtures only use local repos.
+    """
+    env = {key: value for key, value in (os.environ if environ is None else environ).items()
+           if not key.startswith('BASH_FUNC_')}
+    found = subprocess.run(['git', '--exec-path'], env=env, stdout=subprocess.PIPE, text=True)
+    core = found.stdout.strip()
+    if found.returncode == 0 and os.access(os.path.join(core, 'git'), os.X_OK):
+        env['PATH'] = os.pathsep.join(filter(None, [core, env.get('PATH')]))
+    return env
+
+
 def run(label, command, env=None):
     started = time.monotonic()
     result = subprocess.run(command, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -66,9 +82,10 @@ def run(label, command, env=None):
 
 
 def main():
-    jobs = [(label, command, None) for label, command in SUITES]
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, [str(ROOT / 'evals/workflows'),
-                                                                     os.environ.get('PYTHONPATH')])))
+    base = isolated_env()
+    jobs = [(label, command, base) for label, command in SUITES]
+    env = dict(base, PYTHONPATH=os.pathsep.join(filter(None, [str(ROOT / 'evals/workflows'),
+                                                              base.get('PYTHONPATH')])))
     try:
         classes = workflow_classes()
     except Exception as error:  # an import error in a test module still has to fail the run
