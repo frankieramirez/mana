@@ -95,8 +95,10 @@ def main():
     heavy = 8
     jobs[heavy:heavy] = [('workflow grader fixtures (%s)' % name, PY + ['-m', 'unittest', name], env)
                          for name in classes]
-    # Twice the cores: many fixtures wait on subprocesses and sleeps rather than compute.
-    workers = int(os.environ.get('MANA_FIXTURE_JOBS') or 2 * (os.cpu_count() or 2))
+    # One per usable core. Twice that finished 2 to 4s sooner on 20 cores for 3 to 8% more CPU,
+    # and doubled the processes every other session on the machine had to share it with.
+    cores = len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else os.cpu_count() or 2
+    workers = int(os.environ.get('MANA_FIXTURE_JOBS') or cores)
     started, failed, slowest = time.monotonic(), [], ('', 0)
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = [pool.submit(run, *job) for job in jobs]
