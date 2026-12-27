@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.44.24
+
+- `tickets.sh` and `map.sh` read a marker or label list to its end before answering. `grep -q` exits at the first match, and on a loaded machine the `printf` feeding it then died of SIGPIPE, so `pipefail` reported a build parent as unmarked. That failed validation runs that passed when repeated.
+
 ## 0.44.23
 
 - `map.sh frontier` reads each open, unassigned child once and skips children the sub-issue listing already shows as closed or assigned. It used to start up to seven `gh` processes per child, including one for every closed child. State and assignees are still checked again on the ticket itself, because the listing can lag, and every unreadable blocker still stops the command.

@@ -248,7 +248,7 @@ gh_ensure_labels() {
   [ $# -ge 1 ] || die "ensure-labels needs at least one label"
   existing=$(gh label list --repo "$OWNER/$REPO" --limit 200 --json name --jq '.[].name')
   for name in "$@"; do
-    if printf '%s\n' "$existing" | grep -qxF "$name"; then
+    if printf '%s\n' "$existing" | grep -xF "$name" >/dev/null; then
       continue
     fi
     run_gh gh label create --repo "$OWNER/$REPO" "$name" --color "$color" >/dev/null
@@ -290,7 +290,9 @@ gh_view() {
 # label edits and keeps map children out of the build queue.
 gh_is_build_body() {
   local body="$1"
-  printf '%s\n' "$body" | grep -qxF 'Work kind: build'
+  # Not grep -q: it exits at the match, and on a busy machine printf then dies of SIGPIPE
+  # and pipefail reports a marked body as unmarked.
+  printf '%s\n' "$body" | grep -xF 'Work kind: build' >/dev/null
 }
 
 # Bodies edited in the GitHub web UI come back with CRLF line endings, and

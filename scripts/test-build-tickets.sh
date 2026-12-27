@@ -302,5 +302,12 @@ before=$(wc -l < "$tmp/mutations")
 run reopen 2 > "$tmp/reopened"
 [ "$(cat "$tmp/reopened")" = $'already open\t2' ]
 [ "$(wc -l < "$tmp/mutations")" -eq "$before" ]
+# A body larger than a pipe buffer: a reader that stops at the first match kills its writer.
+(
+  eval "$(sed -n '/^gh_is_build_body()/,/^}/p' "$root/skills/sift/scripts/tickets.sh")"
+  filler=$(printf 'filler line %06d\n' $(seq 12000))
+  gh_is_build_body $'Work kind: build\n'"$filler" || { echo 'FAIL marker lost in a long body' >&2; exit 1; }
+  if gh_is_build_body "$filler"; then echo 'FAIL marker invented' >&2; exit 1; fi
+)
 python3 "$root/scripts/test-build-python.py"
 echo 'build ticket adapter fixtures: ok'

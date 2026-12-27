@@ -106,7 +106,7 @@ cmd_ensure_labels() {
   local name existing
   existing=$(gh label list --repo "$OWNER/$REPO" --limit 100 --json name --jq '.[].name')
   for name in scry:map scry:research scry:prototype scry:interrogation scry:task; do
-    if printf '%s\n' "$existing" | grep -qxF "$name"; then
+    if printf '%s\n' "$existing" | grep -xF "$name" >/dev/null; then
       continue
     fi
     run_gh gh label create --repo "$OWNER/$REPO" "$name" --color "6f42c1" >/dev/null
@@ -210,7 +210,7 @@ is_blocked() {
     esac
   done <<< "$raw"
   lines=$(printf '%s\n' "$body" | grep '^Blocked by:' || true)
-  if printf '%s\n' "$lines" | sed 's/^Blocked by://; s/#[0-9][0-9]*//g; s/[[:space:],]//g' | grep -q .; then
+  if printf '%s\n' "$lines" | sed 's/^Blocked by://; s/#[0-9][0-9]*//g; s/[[:space:],]//g' | grep . >/dev/null; then
     echo "map.sh: cannot parse blocker line for #$n" >&2
     return 2
   fi
@@ -325,7 +325,8 @@ cmd_children() {
 cmd_close_map() {
   local map="$1" labels state rows n child_state rest
   labels=$(gh issue view --repo "$OWNER/$REPO" "$map" --json labels --jq '.labels[].name') || die "cannot read map labels"
-  printf '%s\n' "$labels" | grep -qxE '(scry|wayfinder):map' || die "issue is not a map"
+  # Not grep -q: its early exit can kill printf, and pipefail then calls a map not a map.
+  printf '%s\n' "$labels" | grep -xE '(scry|wayfinder):map' >/dev/null || die "issue is not a map"
   state=$(gh issue view --repo "$OWNER/$REPO" "$map" --json state --jq .state) || die "cannot read map state"
   case "$state" in
     CLOSED|closed) return 0 ;;
