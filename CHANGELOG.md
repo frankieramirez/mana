@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.49.0
+
+- `scan` sizes the review to the change. Under 100 changed lines of code and agent instructions it does one quick review, and from 100 it starts separate reviewers and a checker. Docs, lockfiles, generated files, and snapshots don't count. `depth:quick` and `depth:full` override the size. `review.sh signals` prints `size` and `changed_lines` in place of `lite_eligible`.
+- A full review has two to five reviewers where it had up to thirteen: correctness and adversarial always, instructions when a model reads part of the change, and at most two for the main risks. In two graded reviews of a 900-line change, those seats and the session's own reading had found every confirmed bug that the seven reviewers reported. Maintainability, project standards, testing, agent parity, and existing feedback no longer have a reviewer of their own. The project's rules and missing tests are in the brief, and the session answers PR feedback itself.
+- The fourteen reviewer files became one line each in `references/full-review.md`. The report, the fixing and commenting rules, and the `mode:agent` JSON each have a file that loads only when it is needed. In that JSON, `coverage.size` replaces `coverage.lite_roster`, and `clamped_fast_pass` is gone.
+
 ## 0.48.0
 
 - `cast` is half as long. Graded against answer keys fixed beforehand, a one-sentence request passed all six build and repair runs, the same as the full skill, so the skill now holds what other work depends on: claiming the ticket, naming the branch, protecting uncommitted work, checking each criterion, the pull request format, and the report. How to build, debug, and test is left to the model.

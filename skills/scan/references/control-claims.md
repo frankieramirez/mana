@@ -1,6 +1,6 @@
 # Reconcile control claims
 
-Load this at Stage 5 when the repo has a `Control:` line in its `## Agent skills` block, or the PR, ticket or request cites a control run. Read `references/control-evidence.md` first: it says what a control report can establish. This file says how a review turns that reading into requirement statuses without doing more than the review was asked to do.
+Load this before the report when the repo has a `Control:` line in its `## Agent skills` block, or the PR, ticket or request cites a control run. Read `references/control-evidence.md` first: it says what a control report can establish. This file says how a review turns that reading into requirement statuses without doing more than the review was asked to do.
 
 ## Stay inside the review's authority
 
@@ -8,7 +8,7 @@ Reading the pointer, saved reports and artifacts is static inspection. Running a
 
 - Pass `--scope static` for a report-only, read-only or comment request, and under `mode:agent` unless the caller authorized running checks. Run no control command under that scope.
 - Pass `--scope local` only when the request says to run checks. Then run only the commands the reader lists in `execution.rerun`, save each fresh report under `$RUN_DIR`, and read it the same way.
-- Evidence never widens Stage 6. A supported claim does not authorize a fix, commit, push, comment or ticket change, and the review leaves product files, HEAD and the index as it found them.
+- Evidence never widens what the person authorized. A supported claim does not authorize a fix, commit, push, comment or ticket change, and the review leaves product files, HEAD and the index as it found them.
 
 ## Read every cited report
 
@@ -20,7 +20,7 @@ Reading the pointer, saved reports and artifacts is static inspection. Running a
    ```
 
    Add `--exit` with the process exit when you have it, and `--digest` when you have the reviewed digest. With no report at all, run it once without `--report` so the pointer state is still recorded.
-3. After the validator's requirement verdicts are merged (Stage 5b, step 3), write the requirements to `$RUN_DIR/requirements.json` in the metadata shape and reconcile them:
+3. After the checker's requirement verdicts are applied, write the requirements to `$RUN_DIR/requirements.json` in the metadata shape and reconcile them:
 
    ```bash
    bash "<SKILL_DIR>/scripts/review.sh" claims --requirements "$RUN_DIR/requirements.json" --evidence "$RUN_DIR/evidence-<runId>.json" --out "$RUN_DIR/requirements-reconciled.json"

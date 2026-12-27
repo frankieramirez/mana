@@ -172,7 +172,7 @@ class Packages(unittest.TestCase):
 
     def test_each_review_stage_is_required_in_isolation(self):
         contracts = json.loads((ROOT / 'scripts/package-contracts.json').read_text())['skills']
-        stages = {'scan': ('scope', 'feedback-requirements', 'roster', 'dispatch'),
+        stages = {'scan': ('scope', 'feedback-requirements', 'full-review', 'report'),
                   'remedy': ('full-mode', 'targeted-mode', 'run-artifacts', 'publication')}
         for skill, names in stages.items():
             for name in names:

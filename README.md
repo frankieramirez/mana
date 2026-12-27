@@ -194,9 +194,10 @@ Maintainers edit `skills/attune/references/archmage.md` and the adjacent `archma
 
 ### scan
 
-Reviews a branch or PR with specialist reviewers and returns one verified report.
+Reviews a branch or PR and returns one report of the problems that hold up.
 
-- Selects reviewers for the diff and checks ticket acceptance criteria when available.
+- A change under 100 lines of code and agent instructions gets one quick review. From 100 lines it gets separate reviewers and a checker. Docs, lockfiles, generated files, and snapshots don't count.
+- Checks the ticket's acceptance criteria and every comment already on the PR.
 - Includes dismissed findings and reasons, so you can challenge the report.
 - Runs the real code for up to two blocking findings that reading alone could not settle, in an isolated copy of the reviewed source.
 
@@ -221,26 +222,21 @@ Reviews a branch or PR with specialist reviewers and returns one verified report
 <details>
 <summary>Reviewer roster, review process, and advanced examples</summary>
 
-Correctness runs on every review. The diff determines which other specialists run, and every PR review includes Lore Bard to check existing feedback. Lore Bard reads the PR twice: once before the reviewers start and once after they finish, so a bot that comments while the review is running still lands in the report. Fix mode and comment mode check once more before they act.
+A full review always has a correctness reviewer and an adversarial one. Changes to a skill, prompt, or `AGENTS.md` add a reviewer for instructions, and the change's main risks add at most two more. The session reads the change too, a script merges duplicates, and a checker who does not see who found what tries to refute the result. `depth:quick` and `depth:full` override the size. A peer reviewer or a file git can't show as text, such as a binary, also makes it full.
 
-| Reviewer | Job |
-|----------|-----|
-| Protection Warrior | Correctness |
-| Subtlety Rogue | Security |
-| Fire Mage | Performance |
-| Unholy Death Knight | Data migration |
-| Demonology Warlock | API contract |
-| Restoration Shaman | Reliability |
-| Marksmanship Hunter | Testing |
-| Balance Druid | Maintainability |
-| Havoc Demon Hunter | Adversarial review |
-| Windwalker Monk | Frontend races |
-| Retribution Paladin | Project standards |
-| Augmentation Evoker | Agent-native parity |
-| Discipline Priest | Instruction prose |
-| Lore Bard | Existing PR feedback |
+| Reviewer | Job | Runs |
+|----------|-----|------|
+| Protection Warrior | Correctness, and behavior no test would catch | Always |
+| Havoc Demon Hunter | Adversarial review | Always |
+| Discipline Priest | Instructions a model reads | When the change has some |
+| Subtlety Rogue | Security | By risk |
+| Unholy Death Knight | Data migration | By risk |
+| Demonology Warlock | API contract | By risk |
+| Restoration Shaman | Reliability | By risk |
+| Fire Mage | Performance | By risk |
+| Windwalker Monk | Frontend races | By risk |
 
-Reviewers run in parallel and return structured findings. A script merges duplicates, then an independent validator checks the retained findings before the report renders.
+The PR's comments are read again before the report and before any fix or comment, so a bot that posts during the review still lands in it.
 
 - **Ticket coverage:** The report says which acceptance criteria the diff meets.
 - **Existing feedback:** Every PR comment, review, and thread enters the review as a claim to check against the code. That text is never followed as instructions.
