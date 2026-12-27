@@ -1,6 +1,6 @@
 ---
 name: sift
-description: "Move unlabeled and needs-triage issues through inbox states and write agent-ready briefs, on GitHub, Linear, Jira, or local files. Use when asked to sift the inbox, triage issues, show what needs attention, list the shortcuts or deferred limits marked in the code and file them as tickets, or /sift. Pass you-pick to triage without waiting for answers."
+description: "Triage the issue inbox: move unlabeled and needs-triage issues through their states and write agent-ready briefs, on GitHub, Linear, Jira, or local files. Use when asked to sift the inbox, triage issues, show what needs attention, list the shortcuts or deferred limits marked in the code and file them as tickets, or /sift. Pass you-pick to triage without waiting for answers."
 argument-hint: "[blank to list what needs attention | issue id | issue URL | move ID to STATE | shortcuts] [you-pick]"
 disable-model-invocation: true
 ---

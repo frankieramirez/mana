@@ -1,6 +1,6 @@
 ---
 name: cast
-description: "Implement one ready ticket or spec on the current branch, then open a pull request with visual evidence. Use when asked to cast a ticket, implement this ticket, build this issue, take the next ready ticket, or /cast. Pass next to claim the oldest unclaimed ready-for-agent issue, and no-pr to stop after the commit."
+description: "Build one ready ticket or spec on the current branch, then open a pull request with visual evidence. Use when asked to cast a ticket, implement this ticket, build this issue, take the next ready ticket, or /cast. Pass next to claim the oldest unclaimed ready-for-agent issue, and no-pr to stop after the commit."
 argument-hint: "[ticket number | issue URL | spec path | next | blank for the conversation] [no-pr]"
 disable-model-invocation: true
 ---

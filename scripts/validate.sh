@@ -13,6 +13,10 @@ for dir in skills/*/; do
   fm_name=$(sed -n '2,20p' "$f" | grep -m1 '^name:' | sed 's/^name:[[:space:]]*//; s/^"//; s/"$//')
   [ "$fm_name" = "$name" ] || err "$f frontmatter name '$fm_name' != dir '$name'"
   sed -n '2,20p' "$f" | grep -q '^description:[[:space:]]*.\+' || err "$f has no description"
+  # A person scanning the slash menu sees the opening words, so they name the job.
+  if sed -n '2,20p' "$f" | grep -qiE "^description:[[:space:]]*\"?($name|use (when|for|this))\b"; then
+    err "$f description opens with its own name or a trigger; open with what the skill does"
+  fi
   # skills.sh drops a skill whose frontmatter is not valid YAML (an unquoted ": " inside a value does it).
   python3 - "$f" <<'PY' || err "$f frontmatter does not parse as YAML"
 import sys, re

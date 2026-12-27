@@ -1,6 +1,6 @@
 ---
 name: remedy
-description: Remedy PR review feedback by fixing the code and pushing, without replying on the PR. Use when addressing review comments, resolving review threads, clearing code-review feedback on a pull request, remedying a review, or asked to handle PR feedback without commenting.
+description: Fix PR review feedback in the code and push, without replying on the PR. Use when addressing review comments, resolving review threads, clearing code-review feedback on a pull request, remedying a review, or asked to handle PR feedback without commenting.
 argument-hint: "[PR number, PR URL, comment URL, or blank for current branch's PR] [no-push] [dry-run] [keep-open]"
 ---
 

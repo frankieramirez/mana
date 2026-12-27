@@ -1,6 +1,6 @@
 ---
 name: leyline
-description: "Build or check a project-owned way to find a feature, run the app, and report what actually happened: a control CLI plus a feature map owned by the project. Checks the records, the test bindings, the run reports, and whether a deliberately broken feature really fails. Use when asked whether agents can run and verify this app, to check a verify or control CLI, audit a feature map, check a verification report, make agent verification trustworthy, agent readiness for a repo, install a project control, draft a feature map, refresh or reconcile an installed control after the code or config changed, or /leyline."
+description: "Check or build the setup that lets agents find a feature, run the app, and report what actually happened: a control CLI plus a feature map owned by the project. Checks the records, the test bindings, the run reports, and whether a deliberately broken feature really fails. Use when asked whether agents can run and verify this app, to check a verify or control CLI, audit a feature map, check a verification report, make agent verification trustworthy, agent readiness for a repo, install a project control, draft a feature map, refresh or reconcile an installed control after the code or config changed, or /leyline."
 argument-hint: "[inspect | map | install | refresh] [path:<repo>] [report:<file>] [run[:<feature>]]"
 ---
 

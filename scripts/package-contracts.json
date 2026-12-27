@@ -51,6 +51,14 @@
       "smoke": [],
       "project_links": {}
     },
+    "build": {
+      "required": [
+        "SKILL.md",
+        "agents/openai.yaml"
+      ],
+      "smoke": [],
+      "project_links": {}
+    },
     "cast": {
       "required": [
         "SKILL.md",
@@ -190,6 +198,14 @@
           "exit": 0
         }
       ],
+      "project_links": {}
+    },
+    "map": {
+      "required": [
+        "SKILL.md",
+        "agents/openai.yaml"
+      ],
+      "smoke": [],
       "project_links": {}
     },
     "mend": {
@@ -509,6 +525,22 @@
           "exit": 0
         }
       ],
+      "project_links": {}
+    },
+    "tickets": {
+      "required": [
+        "SKILL.md",
+        "agents/openai.yaml"
+      ],
+      "smoke": [],
+      "project_links": {}
+    },
+    "triage": {
+      "required": [
+        "SKILL.md",
+        "agents/openai.yaml"
+      ],
+      "smoke": [],
       "project_links": {}
     },
     "ultima": {

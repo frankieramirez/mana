@@ -83,6 +83,46 @@ class SharedAssets(unittest.TestCase):
             self.sync()
         self.assertFalse((self.root / "nested").exists())
 
+    def alias_fixture(self, **changes):
+        entry = self.root / "skills/scry/SKILL.md"
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        entry.write_text('---\nname: scry\ndescription: "Map an idea, e.g. \\"big\\" ones. Use for /scry."\n'
+                         'argument-hint: "[idea]"\ndisable-model-invocation: true\n---\n\nWork.\n')
+        self.manifest["aliases"] = [dict({"name": "map", "target": "scry"}, **changes)]
+
+    def test_alias_follows_its_target(self):
+        self.alias_fixture()
+        self.sync()
+        stub = self.root / "skills/map/SKILL.md"
+        text = stub.read_text()
+        self.assertEqual(shared_assets.frontmatter(text, "description"), 'Same as scry. Map an idea, e.g. "big" ones. Use for /map.')
+        self.assertEqual(shared_assets.frontmatter(text, "argument-hint"), "[idea]")
+        self.assertIn("\ndisable-model-invocation: true\nmetadata:\n  internal: true\n", text)
+        self.assertIn("<ALIAS_DIR>/../scry/SKILL.md", text)
+        self.assertIn("allow_implicit_invocation: false", (stub.parent / "agents/openai.yaml").read_text())
+        self.assertEqual(self.sync(True), 0)
+        target = self.root / "skills/scry/SKILL.md"
+        target.write_text(target.read_text().replace("Map an idea", "Chart an idea"))
+        self.assertEqual(self.sync(True), 1)
+        self.sync()
+        self.assertIn("Same as scry. Chart an idea", stub.read_text())
+
+    def test_unsafe_aliases_write_nothing(self):
+        self.alias_fixture()
+        real = self.root / "skills/build/SKILL.md"
+        real.parent.mkdir(parents=True)
+        real.write_text("---\nname: build\ndescription: Mine.\n---\n")
+        chain = [{"name": "map", "target": "scry"}, {"name": "chart", "target": "map"}]
+        twice = [{"name": "map", "target": "scry"}] * 2
+        for aliases in ([{"name": "build", "target": "scry"}], [{"name": "map", "target": "absent"}],
+                        [{"name": "../map", "target": "scry"}], [{"name": "map"}], chain, twice):
+            with self.subTest(aliases=aliases):
+                self.manifest["aliases"] = aliases
+                before = self.snapshot()
+                with self.assertRaises((ValueError, OSError)):
+                    self.sync()
+                self.assertEqual(self.snapshot(), before)
+
     def test_existing_generated_bytes(self):
         manifest = json.loads((ROOT / "scripts/shared-assets.json").read_text())
         for path, (data, _) in shared_assets.plan(ROOT, manifest).items():
