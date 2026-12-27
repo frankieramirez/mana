@@ -1,7 +1,7 @@
 ---
 name: attune
-description: "Inspect or change repository workflow settings. Use to set validation or branch naming, change triage labels, configure review or proof, set the roadmap pointer, adjust persona or session style, or /attune."
-argument-hint: "[blank to list every setting] [labels | validation | branches | proof | docs | peer | worktree | pr-surface | key | roadmap | pointer | persona | style] [new value]"
+description: "Inspect or change repository workflow settings. Use to set validation or branch naming, change triage labels, configure review or proof, name the devices to test on, set the roadmap pointer, adjust persona or session style, or /attune."
+argument-hint: "[blank to list every setting] [labels | validation | branches | proof | places | docs | peer | worktree | pr-surface | key | roadmap | pointer | persona | style] [new value]"
 ---
 
 <!-- BEGIN MANA PERSONA -->
@@ -83,6 +83,7 @@ labels       role name equals label string (no file)   triage, ticket filing, bu
 validation   pnpm test && pnpm typecheck               review, feedback, building, merges
 branches     unset, <id>-<slug>                        building
 proof        unset, the host picks                     pull request bodies
+places       iPhone, Windows PC                     pull request bodies, the untested pass
 docs         unset, CONTEXT.md at the root             anything reading project vocabulary
 peer         unset, the diff stays on this machine     review
 worktree     .worktreeinclude present, no orca.yaml    fresh worktrees
@@ -115,6 +116,8 @@ Existing labels are never renamed or deleted on the tracker. The report names th
 **branches.** Show the current line, or say the default `<id>-<slug>` is in effect. The value is a pattern with `<id>` for the lowercased ticket id and `<slug>` for a short kebab slug from the title, such as `feat/<id>-<slug>` or `<slug>`. Without a ticket the building skill drops `<id>` and the separator after it. Refuse a value with no `<slug>`. Refuse one that `git check-ref-format --branch` rejects once the placeholders are filled with `42` and `x`. Write `Branches: <pattern>` in the block, or remove the line to return to the default.
 
 **proof.** Three choices: a screenshot or recording tool the host offers, Orca's embedded browser (`orca screenshot`, only inside an Orca worktree), or command output rendered to an image. Report whether `gh` is 2.99.0 or newer, since `--attach` needs it. Writing nothing is a choice, and it is the default.
+
+**places.** Name the devices, clients, and live services an agent cannot reach from its own session, in the words the user would say. Suggest them from what the repo builds and from places merged pull requests already name. Write the line in this exact wording, because an agent with no skill loaded follows it too: `Test places: <names, comma separated>. Anything only one of these can prove goes in the pull request body under "## Not tested yet", one line each: "- [ ] **<place>**: <what to do>. <what should happen>."` Removing the line returns to plain device names.
 
 **docs.** Single context is `CONTEXT.md` at the root with decision records in `docs/adr/`. Multi context is `CONTEXT-MAP.md` pointing at per-area files, worth it only in a monorepo. Picking multi context writes the `CONTEXT-MAP.md` skeleton, since presence is what the reading skills check.
 

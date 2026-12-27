@@ -128,6 +128,24 @@ If the repo has a pull request template (`PULL_REQUEST_TEMPLATE.md`, `.github/PU
 
 Include the evidence distinctions from `references/capture.md`: what was demonstrated, which checks executed against which state and with what result, and what remains unverified. Keep failed, blocked, stale, and unrun checks visible. A rendered attachment cannot turn any of those into a passed check.
 
+## Not tested yet
+
+A claim that only a real place can settle gets its own line, so someone holding that device can find it after the merge. Put this section after the validation record and before the closing line:
+
+```markdown
+## Not tested yet
+
+- [ ] **iPhone**: Add a task with the widget on the Home Screen. The count goes up within a minute.
+- [ ] **Home server**: Restart the service while a page is open. The page reconnects by itself.
+```
+
+- Use this exact heading. The bold words name the place, and the text says what to do and what should happen, readable by someone who has not seen the diff.
+- When the `## Agent skills` block has a `Test places:` line, use its names. Otherwise use the plain name of the device, client, or live service.
+- A line is for a place this session cannot reach. Run anything it can reach. A check that was skipped, a suite that ran in part, or hosted CI that never started belongs in the validation record instead.
+- Join claims that one action answers. More than five lines usually means some of them could have been run here.
+- With nothing to list, leave the section out.
+- When updating a pull request, keep ticked lines and their results. When a later commit changes what a ticked line covered, add a new unticked line.
+
 ## Closing line
 
 The last line of the body names the ticket. A closing line (`Closes #42`) closes the ticket on merge, so use one only when this PR delivers every outcome the ticket asks for. Otherwise end with a reference line (`Refs #42`), which links the ticket and leaves it open.

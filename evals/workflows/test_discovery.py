@@ -62,7 +62,7 @@ class Routes(unittest.TestCase):
     def test_matrix_is_preregistered_against_the_spec_and_the_catalog(self):
         data = discovery.load_cases()
         kinds = [case['kind'] for case in data['cases']]
-        self.assertEqual((kinds.count('positive'), kinds.count('negative'), kinds.count('overlap')), (19, 19, 8))
+        self.assertEqual((kinds.count('positive'), kinds.count('negative'), kinds.count('overlap')), (20, 20, 8))
         # The activation map is the spec's inventory table, and still describes the shipped catalog.
         table = dict(re.findall(r'^\| `([a-z-]+)` \| (Automatic|Explicit) \|', SPEC, re.MULTILINE))
         self.assertEqual({k: v.lower() for k, v in table.items()}, data['activation'])
@@ -586,7 +586,7 @@ class ActivationProbe(unittest.TestCase):
                     record = discovery_probe.probe_catalog(host.executable, self.root / ('shipped-' + name))
                 self.assertEqual(record['catalog_findings'], findings)
                 installed = next(p for p in record['probes'] if p['name'] == 'installed-catalog-render')
-                self.assertEqual(installed['counts'], {'automatic': 11, 'explicit': 8})
+                self.assertEqual(installed['counts'], {'automatic': 12, 'explicit': 8})
                 self.assertEqual(installed['hidden_automatic'], [])
 
     def test_the_render_records_whether_child_tools_reach_the_model(self):
@@ -693,7 +693,7 @@ class ActivationProbe(unittest.TestCase):
         self.assertEqual(check.returncode, 0, check.stderr)
         summary = json.loads(check.stdout)
         self.assertEqual((summary['cases'], summary['routes_sha256'], summary['agent_executed']),
-                         (46, discovery.routes_digest(), False))
+                         (48, discovery.routes_digest(), False))
 
 
 if __name__ == '__main__':

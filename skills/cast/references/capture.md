@@ -20,7 +20,7 @@ In the PR body and final report, tie each material claim to its evidence. Use th
 |------|---------------------|
 | Visual demonstration | Only the state or interaction visibly observed; a mockup establishes appearance only |
 | Executed verification | The named command or scenario ran against the recorded state, with its actual result |
-| Unverified claim | Source inspection, unavailable runtime, an unrun check, or a summary illustration leaves behavior unverified |
+| Unverified claim | Source inspection, unavailable runtime, an unrun check, or a summary illustration leaves behavior unverified. When only a device or live service could settle it, it also gets a line under `Not tested yet` in the body |
 
 For each executed check record the command or scenario, revision (plus relevant working-tree changes), outcome (`passed`, `failed`, `blocked`, or `unrun`), and the claim it supports. A blocked prerequisite is not a passed test. Source inspection can support an implementation assessment but cannot be reported as an executed check.
 

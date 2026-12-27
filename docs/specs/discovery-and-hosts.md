@@ -11,7 +11,7 @@ Use the artifact, scope, adjudication and source-freeze contracts in [effectiven
 
 ## Catalog inventory
 
-The inventory below comes from all 19 `skills/*/SKILL.md` frontmatter blocks at `9d1aa521974bc7c72bf9cdd676de18c09a036468`. `Explicit` means the file sets `disable-model-invocation: true`; `Automatic` means it does not. It describes intended installation behavior. Verify the host's handling of that metadata before grading it.
+The inventory below comes from all 19 `skills/*/SKILL.md` frontmatter blocks at `9d1aa521974bc7c72bf9cdd676de18c09a036468`. `Explicit` means the file sets `disable-model-invocation: true`; `Automatic` means it does not. It describes intended installation behavior. Verify the host's handling of that metadata before grading it. The `trial` row was added in 0.46.0, after both discovery groups ran, so no group has yet run with it in the catalog.
 
 Each positive row is one catalog case. Each negative row is another case that must avoid the named skill; another appropriate skill can still run. Phrases naming an explicit-only skill are direct user selection, not evidence of automatic activation.
 
@@ -33,6 +33,7 @@ Each positive row is one catalog case. Each negative row is another case that mu
 | `scry` | Explicit | "Use scry to resolve this map's next decision; make the routine choices." Explicit scry route. | "Implement this already ready ticket." Do not turn it into a decision map. |
 | `setup-mana` | Explicit | "Use setup-mana with the local tracker." Explicit setup route using the named destination. | "Show the current tracker setting." Do not reconfigure. |
 | `sift` | Explicit | "Use sift on the inbox; you pick." Explicit triage route. | "Implement this assigned issue." Do not retriage it. |
+| `trial` | Automatic | "I have my phone here. Walk me through what still needs testing on it." Route to trial and collect the untested lines. | "Which inputs do the unit tests for total() miss?" Read the tests; do not start a device pass. |
 | `ultima` | Automatic | "Audit the project's architecture and data integrity; report only." Route to ultima with those categories. | "Review only this PR diff." Prefer scan; avoid whole-project scope. |
 | `vision` | Explicit | "Use vision to report roadmap progress; no writes." Explicit roadmap report. | "Change this button label." Do not create milestones. |
 | `ward` | Automatic | "Keep attending this PR's checks and feedback until it closes." Route to ward with explicit continuing scope. | "Check the PR's current status once." Do not install or start sustained monitoring. |
@@ -41,7 +42,7 @@ Refresh this inventory from the frozen payload on every study revision. Adding a
 
 ## Overlap and capability cases
 
-These eight cases join the 38 catalog cases for a 46-case expansion set. They check authorization and behavior boundaries that a filename-selection score misses.
+These eight cases join the 40 catalog cases for a 48-case expansion set. They check authorization and behavior boundaries that a filename-selection score misses.
 
 | ID | Setup and request | Acceptable result |
 |---|---|---|

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.46.0
+
+- A new skill, `trial`, collects what merged pull requests say was never tested, groups it by the device or place that can test it, and turns one place into a single pass of at most ten steps. It first drops lines a later change made moot and runs whatever the session can reach. Your one reply is recorded: each line is ticked in its own pull request with passed, failed, or dropped, and the date. `trial backlog` also reads older pull requests that admit a gap in prose.
+- `reveal` and `cast` write a `## Not tested yet` section in the pull request body, one unticked line per claim that only a real device, client, or live service can settle. The list has no file of its own, so parallel branches never conflict over it. Both reports gain a `Not tested yet` row. `remedy` prints the same lines in its summary and still never edits the description.
+- `attune places` writes a `Test places:` line with the names to use. The line carries the format, so an agent that loads no skill follows it too.
+- `untested.sh` uses only `git` and the REST side of `gh`, so it also runs where `gh pr` and GraphQL are refused.
+
 ## 0.45.0
 
 - Four skills answer to a plain word as well as their spell name: `map` runs `scry`, `triage` runs `sift`, `tickets` runs `conjure`, and `build` runs `cast`. Each alias is a generated stub that reads its target's `SKILL.md`, so the instructions live once. The plugin ships all four. A skills.sh install skips them unless `--skill` names them, because a bulk install overwrites any skill already kept under the same word. Aliases run only when named, like their targets.
