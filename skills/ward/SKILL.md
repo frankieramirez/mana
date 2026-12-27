@@ -62,6 +62,8 @@ Read the current code and implement only accepted findings and their direct fall
 
 Run the project's required validation over the combined change and the focused checks that demonstrate the repair. Establish any claimed pre-existing failure with evidence; do not infer it solely because its file was untouched. If a new failure remains or the fix budget runs out, leave the work uncommitted and report it. Stage only this batch's files, follow the project's commit convention, and push explicitly to the verified head remote and branch without force.
 
+Run a full suite through `bash "<SKILL_DIR>/scripts/turn.sh" -- <command>`, with a compound command wrapped as `bash -c '<command>'`. Sessions on one machine then take turns, because a suite sizes its workers for every core and several at once fail on timeouts. It exits with the command's own code. After 240 seconds without a turn it runs anyway, so a tool call with a time limit still finishes; when the host can run it in the background and report completion, add `--wait 1800`. Run focused tests directly.
+
 Before every GitHub write, fetch live PR state yourself, verify the PR is open and the expected SHA still matches, and check for feedback that arrived during the repair. If a follow-up changes the ask, reevaluate the batch before pushing; changed code needs verification and validation again within the existing budget. Independent new feedback can wait for the next cycle. After a successful push, take one fresh snapshot to verify the PR points at the pushed commit and catch feedback arriving during the write. Resolve only threads whose current contents you actually handled, following `references/feedback.md`. If new follow-up arrived, leave it open for the next cycle. A failed push leaves fix threads open and is a blocker; report the local commit prominently.
 
 Record the disposition and evidence for each item before acknowledging its exact snapshot version. Keep an append-only report beside the state with starting and pushed SHAs, validation results, handled items, silent resolutions, and remaining questions. Resume Stage 2 immediately using the post-push snapshot, or take a fresh snapshot after a rerun, in the same turn.
@@ -81,3 +83,4 @@ At a terminal outcome, give the PR URL, the stop reason, final confirmed SHA and
 | `references/watch-state.md` | Stage 1 | Snapshot contract, exact acknowledgments, and budget commands |
 | `references/feedback.md` | Stage 2, when feedback appears | Evidence-based verdicts and silent thread resolution |
 | `references/ci.md` | Stage 2, when CI fails | Diagnosis, scoped repair, and one flaky rerun per head |
+| `scripts/turn.sh` | Before a push, with the required validation | Run a full suite when no other session on the machine is running one |

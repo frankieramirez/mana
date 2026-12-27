@@ -4,6 +4,10 @@
 
 - `map.sh frontier` reads each open, unassigned child once and skips children the sub-issue listing already shows as closed or assigned. It used to start up to seven `gh` processes per child, including one for every closed child. State and assignees are still checked again on the ticket itself, because the listing can lag, and every unreadable blocker still stops the command.
 
+## 0.44.22
+
+- Cast, Remedy, Mend and Ward run a full validation through a new `scripts/turn.sh`, which lets one heavy command run at a time across every session on the machine. A suite sizes its workers for every core, so a few sessions validating at once oversubscribed the machine and failed on timeouts that passed when run alone. A waiting session runs anyway after 240 seconds, or after `--wait SECONDS`. `MANA_TURN_SLOTS` allows more than one at a time, and 0 turns waiting off. The kernel releases the lock when its holder exits, and a process the suite leaves behind does not hold it. Without `flock` the command runs at once. Focused tests never wait.
+
 ## 0.44.21
 
 - The `dispel` description now matches when the user asks for prose to send or publish, and it tells the model not to load the skill for its own routine summary or plan at the end of other work. In the frankieramirez/mana#101 discovery group on Codex CLI 0.163.0, dispel was the first route in all 9 wrong routes. The old wording listed summaries and plans under "any prose the user will read", and every task ends with a summary. Every trigger phrase a user would type stays. A rerun of the same 24-slot schedule on Codex CLI 0.163.0 then routed all 24 first loads correctly: no slot outside the dispel cases started with dispel, both dispel-positive slots did, and dispel loaded in 2 slots against 19 before. `evals/workflows/discovery-group-2026-10-21.md` records it with three process timeouts and grades no person has adjudicated.
