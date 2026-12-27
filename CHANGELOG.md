@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.47.0
+
+- A new skill, `mirage`, designs a screen or flow in rounds before anyone builds it. It sketches three or four rough directions and stops for your pick, draws every state as a numbered picture, sends the pictures to independent critics with one lens each, fixes what holds up, and brings you the boards with what is left. It does not build the design or edit the spec unless you ask.
+- `score.sh` reads the critics' score files and says whether another round is worth running. It stops when the bar is met or when two rounds in a row each gain less than 0.1. The gain counts only boards scored both times, so adding a board is not progress, and a board nobody scored keeps the bar from passing.
+- The brief carries what is settled and what waits on you, so a new round does not spend its score on either. Reports are saved in the project as each critic finishes.
+
 ## 0.46.2
 
 - `remedy`, `ward`, `mend`, `scry`, and every skill that uses `tickets.sh` run in sessions that allow only `gh api`, such as cloud threads. Their scripts used to stop at the first `gh pr`, `gh issue`, or `gh repo view`. A shared `gh-rest.sh` tries plain `gh` first and repeats the call over REST only when GraphQL is refused and the repository still answers. An outage or a spent rate limit is not a refusal, so it fails as before.
