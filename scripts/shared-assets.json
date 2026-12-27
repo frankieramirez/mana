@@ -2,18 +2,6 @@
   "version": 1,
   "copies": [
     {
-      "source": "skills/banish/references/comment-reaper.md",
-      "destinations": [
-        "skills/cast/references/comment-reaper.md"
-      ]
-    },
-    {
-      "source": "skills/banish/references/comment-validation.md",
-      "destinations": [
-        "skills/cast/references/comment-validation.md"
-      ]
-    },
-    {
       "source": "skills/reveal/references/capture.md",
       "destinations": [
         "skills/cast/references/capture.md"
@@ -109,12 +97,6 @@
       "source": "skills/setup-mana/references/triage-labels.md",
       "destinations": [
         "skills/attune/references/triage-labels.md"
-      ]
-    },
-    {
-      "source": "skills/sift/references/debugging.md",
-      "destinations": [
-        "skills/cast/references/debugging.md"
       ]
     },
     {
