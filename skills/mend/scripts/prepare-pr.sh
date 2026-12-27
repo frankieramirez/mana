@@ -3,6 +3,9 @@
 # Never merges. Pushes only through --push, without force.
 set -euo pipefail
 
+# shellcheck source=gh-rest.sh
+. "$(dirname "${BASH_SOURCE[0]}")/gh-rest.sh"
+
 usage() {
   printf '%s\n' 'Usage: prepare-pr.sh <PR number or URL>' \
     '       prepare-pr.sh --field <start|head|base_ref|push_ref|mode|peer_worktree|peer_tip>' \
@@ -15,6 +18,7 @@ start=
 fail() { printf 'prepare-pr: %s\n' "$*" >&2; exit 1; }
 report_stop() {
   local result=$?
+  gh_rest_done
   if (( result != 0 )) && [[ -n $start ]]; then
     local current
     current=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) || current=$(git rev-parse --short HEAD 2>/dev/null) || current=unknown
@@ -65,7 +69,7 @@ field() {
 # gh cannot reach an SSH host alias (git@work:owner/repo). Map it through ssh's config.
 resolve_repo() {
   local url=$1 host path real
-  gh repo view "$url" --json url --jq .url 2>/dev/null && return 0
+  gh_any repo view "$url" --json url --jq .url 2>/dev/null && return 0
   case $url in
     ssh://*)
       host=${url#ssh://}
@@ -136,7 +140,7 @@ start=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) || start=$(git rev-pa
 require_idle
 # A record left from an earlier PR must not authorize a push if this run stops.
 rm -f "$(record_path)" || fail 'cannot clear previous prepared PR'
-metadata=$(gh pr view "$1" --json state,baseRefName,headRefName,isCrossRepository,url \
+metadata=$(gh_any pr view "$1" --json state,baseRefName,headRefName,isCrossRepository,url \
   --jq '[.state, .baseRefName, .headRefName, .isCrossRepository, .url] | @tsv') || fail 'cannot read PR'
 IFS=$'\t' read -r state base head fork url <<< "$metadata"
 [[ $state == OPEN ]] || fail 'PR is not open'
@@ -154,11 +158,16 @@ while IFS= read -r push_url; do
   [[ -n $push_url ]] || fail 'empty origin push destination'
   push_repo=$(resolve_repo "$push_url") || fail 'cannot resolve origin push repository'
   [[ $(lower "$push_repo") == "$pr_repo" ]] || fail 'PR repository differs from origin push destination'
+  # Over REST the names above come from the end of the URL, which says nothing about the host.
+  [[ ! -e $GH_REST_MARK || $push_url == "$origin" ]] || fail 'cannot verify an origin push destination that differs from its fetch URL'
 done <<< "$push_urls"
 remote_head="refs/remotes/origin/$head"
 remote_base="refs/remotes/origin/$base"
 local_head="refs/heads/$head"
 git fetch --no-tags origin "+refs/heads/$head:$remote_head" || fail 'head fetch failed'
+if [[ -e $GH_REST_MARK ]]; then
+  gh api "repos/${pr_repo#https://*/}/commits/$(git rev-parse "$remote_head")" --jq .sha >/dev/null || fail 'GitHub does not hold the head that origin served'
+fi
 peer= peer_tip= mode=current
 if [[ $(git symbolic-ref --quiet HEAD || true) != "$local_head" ]]; then
   path=

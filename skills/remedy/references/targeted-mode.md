@@ -20,6 +20,8 @@ Map the comment to its thread. The helper pages thread and comment IDs to locate
 GH_HOST=<host> bash "<SKILL_DIR>/scripts/pr-threads" thread PR_NUMBER COMMENT_NODE_ID OWNER/REPO
 ```
 
+A null `id` and `isResolved` mean GraphQL was refused: load `references/rest-only.md`.
+
 Skip any draft-review check. Nothing gets posted, so a pending review has nothing to swallow.
 
 Read `references/run-artifacts.md` and create the run directory. Record HEAD as `head_before`. Save both responses above to `$RUN_DIR/fetch.json` before judging, the comment lookup under `comment` and the thread lookup under `review_threads`. The same artifacts (`items.json`, `summary.md`, `metadata.json`) are written for this one item, with `mode` set to `targeted`.

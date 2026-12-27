@@ -6,6 +6,8 @@ Load at Stage 1 for a PR target, and keep using it through Stage 6. The bundled 
 
 Keep the user's target in `mend_target` as data through argument passing or a safe input read. The helper uses `gh pr view` to get state, head, base, and the canonical PR URL. That URL identifies the base repository. It resolves origin's fetch URL and every push URL through `gh repo view` and compares their canonical repository URLs with the PR's repository, including the host. When gh cannot reach an SSH host alias such as `git@work:owner/repo.git`, the helper maps the alias to its real host with `ssh -G` and resolves that instead. An unreadable identity or mismatch stops before any fetch or branch switch. No assumption about the configured default repository is used.
 
+Some sessions refuse `gh pr` and `gh repo view` and allow only `gh api`. The helper then reads the PR and both identities over REST. A name read from the end of a URL says nothing about the host, so two more checks apply: every push URL must equal the fetch URL, and GitHub must hold the head commit that origin served. Either failure stops before any branch switch.
+
 Closed PRs and fork PRs stop. An unfinished Git operation or dirty starting checkout also stops. These checks do not override an explicit user instruction to prepare only or hold publication.
 
 ## The record

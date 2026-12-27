@@ -26,7 +26,9 @@
 #   --project KEY                  Linear team key or Jira project key (or LINEAR_TEAM / JIRA_PROJECT)
 #   --repo OWNER/REPO              GitHub only; default gh repo view in this checkout
 #
-# GitHub needs git and gh, honors GH_HOST, and exits 3 when the token cannot write (403).
+# GitHub needs git and gh, honors GH_HOST, and exits 3 when the token cannot write (403). Where only
+# `gh api` REST calls are allowed, gh-rest.sh runs the same operations over REST; claim and next --claim
+# exit 3 there when the session has no GitHub user to assign.
 # Linear needs python3 and LINEAR_API_KEY. Jira needs python3, JIRA_BASE_URL, JIRA_EMAIL,
 # JIRA_API_TOKEN, and optionally JIRA_ISSUE_TYPE (default Task). Both exit 3 on 401 or 403.
 # Label strings are arguments. The calling skill resolves them from docs/agents/triage-labels.md;
@@ -35,8 +37,11 @@
 
 set -euo pipefail
 
+# shellcheck source=gh-rest.sh
+. "$(dirname "${BASH_SOURCE[0]}")/gh-rest.sh"
+
 ERR=""
-trap '[ -n "${ERR:-}" ] && rm -f "$ERR"' EXIT
+trap 'rm -f "${ERR:-}"; gh_rest_done' EXIT
 
 usage() {
   cat <<'EOF'
@@ -64,7 +69,8 @@ usage: tickets.sh [--tracker github|linear|jira] [--project KEY] [--repo OWNER/R
   reopen ID                              reopen a closed issue and clear its assignees so
                                          next can offer it again; no-op when already open
 
-Exit 3 means this token cannot write; write the same shape locally instead.
+Exit 3 means this token cannot write; write the same shape locally instead. From
+claim it can also mean the session has no GitHub user, and the other writes still work.
 EOF
 }
 
@@ -133,7 +139,7 @@ run_gh() {
 locate_repo() {
   local spec="${1:-}"
   if [ -z "$spec" ]; then
-    spec=$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || true)
+    spec=$(gh_any repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || true)
   fi
   case "$spec" in
     */*) OWNER="${spec%%/*}"; REPO="${spec#*/}" ;;
@@ -188,7 +194,7 @@ gh_blocked() {
 
 gh_open_blockers_from_api() {
   local n="$1" rows id st
-  rows=$(gh api --paginate "repos/${OWNER}/${REPO}/issues/${n}/dependencies/blocked_by" --jq '
+  rows=$(gh_any api --paginate "repos/${OWNER}/${REPO}/issues/${n}/dependencies/blocked_by" --jq '
     (if type == "array" then .
      elif type == "object" and (.blocked_by | type) == "array" then .blocked_by
      else error("invalid blocker response") end)
@@ -223,7 +229,7 @@ gh_open_blockers_from_body() {
   fi
   ids=$(printf '%s\n' "$lines" | grep -oE '#[0-9]+' | tr -d '#' | awk '!seen[$0]++' || true)
   for id in $ids; do
-    if ! st=$(gh issue view --repo "$OWNER/$REPO" "$id" --json state --jq .state); then
+    if ! st=$(gh_any issue view --repo "$OWNER/$REPO" "$id" --json state --jq .state); then
       echo "tickets.sh: cannot read blocker $id for $n" >&2
       return 2
     fi
@@ -237,7 +243,7 @@ gh_open_blockers_from_body() {
 
 gh_check() {
   local login
-  login=$(gh api user --jq .login) || exit 3
+  login=$(gh_rest_login "$OWNER/$REPO") || { [ "$?" -eq 3 ] || exit 3; login=none; }
   gh api "repos/${OWNER}/${REPO}" --jq .full_name >/dev/null || exit 3
   printf 'tracker\tgithub\nuser\t%s\nproject\t%s/%s\n' "$login" "$OWNER" "$REPO"
 }
@@ -246,12 +252,12 @@ gh_ensure_labels() {
   local color="$1"; shift
   local name existing
   [ $# -ge 1 ] || die "ensure-labels needs at least one label"
-  existing=$(gh label list --repo "$OWNER/$REPO" --limit 200 --json name --jq '.[].name')
+  existing=$(gh_any label list --repo "$OWNER/$REPO" --limit 200 --json name --jq '.[].name')
   for name in "$@"; do
     if printf '%s\n' "$existing" | grep -xF "$name" >/dev/null; then
       continue
     fi
-    run_gh gh label create --repo "$OWNER/$REPO" "$name" --color "$color" >/dev/null
+    run_gh gh_any label create --repo "$OWNER/$REPO" "$name" --color "$color" >/dev/null
   done
 }
 
@@ -264,13 +270,12 @@ gh_list() {
   else
     args+=(--label "$label")
   fi
-  gh issue list "${args[@]}" --jq "sort_by(.updatedAt) | $filter | [.number, .title, .url, .updatedAt] | @tsv"
+  gh_any issue list "${args[@]}" --jq "sort_by(.updatedAt) | $filter | [.number, .title, .url, .updatedAt] | @tsv"
 }
 
 gh_view() {
-  local n="$1"
-  gh issue view --repo "$OWNER/$REPO" "$n" --json number,title,url,state,body,labels,assignees,comments --jq '
-    [
+  local n="$1" fields=number,title,url,state,body,labels,assignees
+  local head='
       "id\t\(.number)",
       "title\t\(.title)",
       "url\t\(.url)",
@@ -279,10 +284,18 @@ gh_view() {
       "assignees\t\([.assignees[].login] | join(","))",
       "body",
       .body,
-      "comments",
+      "comments"'
+  ERR=$(mktemp)
+  if gh issue view --repo "$OWNER/$REPO" "$n" --json "$fields,comments" --jq "[$head,"'
       ([.comments[] | "--- \(.author.login) \(.createdAt)\n\(.body)"] | join("\n"))
-    ] | join("\n")
-  '
+    ] | join("\n")' 2>"$ERR"; then
+    return
+  fi
+  gh_rest_on "$OWNER/$REPO" || { cat "$ERR" >&2; return 1; }
+  # Over REST the comments are a list of their own, in pages.
+  gh_any issue view --repo "$OWNER/$REPO" "$n" --json "$fields" --jq "[$head] | join(\"\\n\")"
+  gh_any api --paginate "repos/${OWNER}/${REPO}/issues/${n}/comments" --jq '
+    .[] | "--- \(.user.login) \(.created_at)\n\(.body)"'
 }
 
 # A build parent is deliberately identified by one exact body line. Labels are
@@ -300,7 +313,7 @@ gh_is_build_body() {
 # once here. Every body read in this file goes through this function.
 gh_body() {
   local n="$1"
-  gh issue view --repo "$OWNER/$REPO" "$n" --json body --jq .body | tr -d '\r'
+  gh_any issue view --repo "$OWNER/$REPO" "$n" --json body --jq .body | tr -d '\r'
 }
 
 gh_update_body() {
@@ -321,7 +334,7 @@ gh_update_body() {
     fi
     rm -f "$current"
   fi
-  run_gh gh issue edit --repo "$OWNER/$REPO" "$n" --body-file "$tmp"
+  run_gh gh_any issue edit --repo "$OWNER/$REPO" "$n" --body-file "$tmp"
   rm -f "$tmp"
 }
 
@@ -346,7 +359,7 @@ gh_parent_ref() {
 
 gh_parent_details() {
   local n="$1"
-  gh issue view --repo "$OWNER/$REPO" "$n" --json number,title,url,state --jq '[.number,.title,.url,.state] | @tsv'
+  gh_any issue view --repo "$OWNER/$REPO" "$n" --json number,title,url,state --jq '[.number,.title,.url,.state] | @tsv'
 }
 
 # Return a distinct status for the one GitHub failure that means the native
@@ -420,7 +433,7 @@ gh_explicit_build_link() {
   else
     printf '%s\n' "$target" > "$tmp"
   fi
-  run_gh gh issue edit --repo "$OWNER/$REPO" "$child" --body-file "$tmp"
+  run_gh gh_any issue edit --repo "$OWNER/$REPO" "$child" --body-file "$tmp"
   rm -f "$tmp"
 }
 
@@ -482,7 +495,7 @@ gh_child_numbers() {
   prefix=${prefix//\\/\\\\}
   prefix=${prefix//\"/\\\"}
   err=$(mktemp)
-  if ! native=$(gh api --paginate "repos/${OWNER}/${REPO}/issues/${parent}/sub_issues" --jq ".[] | if (.html_url | startswith(\"$prefix\")) then .number else error(\"cross-repository child requires its own repository context\") end" 2>"$err"); then
+  if ! native=$(gh_any api --paginate "repos/${OWNER}/${REPO}/issues/${parent}/sub_issues" --jq ".[] | if (.html_url | startswith(\"$prefix\")) then .number else error(\"cross-repository child requires its own repository context\") end" 2>"$err"); then
     if grep -qiE 'HTTP (404|410)|404 Not Found|410 Gone' "$err"; then
       native=""
       gh_parent_details "$parent" >/dev/null || die "cannot verify parent after native lookup failed"
@@ -493,7 +506,7 @@ gh_child_numbers() {
     fi
   fi
   rm -f "$err"
-  fallback=$(gh api --paginate "repos/${OWNER}/${REPO}/issues?state=all&per_page=100" --jq "$(gh_membership_jq "$parent_url")") || die "cannot enumerate explicit build children"
+  fallback=$(gh_any api --paginate "repos/${OWNER}/${REPO}/issues?state=all&per_page=100" --jq "$(gh_membership_jq "$parent_url")") || die "cannot enumerate explicit build children"
   printf '%s\n%s\n' "$native" "$fallback" | awk 'NF && !seen[$0]++'
 }
 
@@ -502,7 +515,7 @@ gh_children() {
   numbers=$(gh_child_numbers "$parent") || die "cannot enumerate build children"
   while IFS= read -r n; do
     [ -n "$n" ] || continue
-    row=$(gh issue view --repo "$OWNER/$REPO" "$n" --json number,state,title,url --jq '[.number,.state,.title,.url] | @tsv') || die "cannot read build child $n"
+    row=$(gh_any issue view --repo "$OWNER/$REPO" "$n" --json number,state,title,url --jq '[.number,.state,.title,.url] | @tsv') || die "cannot read build child $n"
     [[ "$row" == "$n"$'\t'* ]] || die "missing or mismatched build child $n"
     local child_state child_title child_url
     IFS=$'\t' read -r _ child_state child_title child_url <<< "$row"
@@ -520,7 +533,7 @@ gh_find() {
   escaped=${needle//\\/\\\\}
   escaped=${escaped//\"/\\\"}
   local rows
-  rows=$(gh api --paginate "repos/${OWNER}/${REPO}/issues?state=all&per_page=100" --jq ".[] | select(.pull_request == null) | select((.body // \"\") | contains(\"$escaped\")) | [.number,.state,.title,.html_url] | @tsv") || die "cannot search issues"
+  rows=$(gh_any api --paginate "repos/${OWNER}/${REPO}/issues?state=all&per_page=100" --jq ".[] | select(.pull_request == null) | select((.body // \"\") | contains(\"$escaped\")) | [.number,.state,.title,.html_url] | @tsv") || die "cannot search issues"
   [ -z "$rows" ] || printf '%s\n' "$rows"
 }
 
@@ -538,7 +551,7 @@ gh_create() {
     return
   fi
   set -- "${@/#/--label=}"
-  out=$(run_gh gh issue create --repo "$OWNER/$REPO" --title "$title" "$@" --body-file "$tmp")
+  out=$(run_gh gh_any issue create --repo "$OWNER/$REPO" --title "$title" "$@" --body-file "$tmp")
   rm -f "$tmp"
   url=$(printf '%s\n' "$out" | tail -n 1)
   num="${url##*/}"
@@ -553,7 +566,7 @@ gh_wire() {
     body=$(gh_body "$child")
     tmp=$(mktemp)
     printf 'Blocked by: #%s\n\n%s\n' "$blocker" "$body" > "$tmp"
-    run_gh gh issue edit --repo "$OWNER/$REPO" "$child" --body-file "$tmp"
+    run_gh gh_any issue edit --repo "$OWNER/$REPO" "$child" --body-file "$tmp"
     rm -f "$tmp"
   fi
 }
@@ -561,15 +574,15 @@ gh_wire() {
 gh_still_ready() {
   local n="$1" label="$2" me="$3"
   local state body
-  state=$(gh issue view --repo "$OWNER/$REPO" "$n" --json state --jq .state) || return 2
+  state=$(gh_any issue view --repo "$OWNER/$REPO" "$n" --json state --jq .state) || return 2
   case "$state" in
     OPEN|open) ;;
     *) return 1 ;;
   esac
   body=$(gh_body "$n") || return 2
   gh_is_build_body "$body" && return 1
-  gh issue view --repo "$OWNER/$REPO" "$n" --json labels --jq '.labels[].name' | grep -qxF "$label" || return 1
-  gh issue view --repo "$OWNER/$REPO" "$n" --json assignees --jq '.assignees[].login' | grep -qxF "$me" || return 1
+  gh_any issue view --repo "$OWNER/$REPO" "$n" --json labels --jq '.labels[].name' | grep -qxF "$label" || return 1
+  gh_any issue view --repo "$OWNER/$REPO" "$n" --json assignees --jq '.assignees[].login' | grep -qxF "$me" || return 1
   [ -z "$(gh_assignees_except "$n" "$me")" ] || return 1
   if gh_is_blocked "$n"; then
     return 1
@@ -581,7 +594,7 @@ gh_still_ready() {
 
 gh_unclaim() {
   local n="$1" me="$2"
-  gh issue edit --repo "$OWNER/$REPO" "$n" --remove-assignee "$me" >/dev/null
+  gh_any issue edit --repo "$OWNER/$REPO" "$n" --remove-assignee "$me" >/dev/null
 }
 
 gh_next() {
@@ -589,9 +602,9 @@ gh_next() {
   local n title url created state login others ec body candidates
   login=""
   if [ "$do_claim" = "1" ]; then
-    login=$(gh api user --jq .login)
+    login=$(gh_rest_login "$OWNER/$REPO") || exit $?
   fi
-  candidates=$(gh api --paginate --method GET "repos/${OWNER}/${REPO}/issues" -f state=open -f labels="$label" -f per_page=100 --jq '
+  candidates=$(gh_any api --paginate --method GET "repos/${OWNER}/${REPO}/issues" -f state=open -f labels="$label" -f per_page=100 --jq '
     .[]
     | select(.pull_request == null)
     | select((.assignees | length) == 0)
@@ -603,7 +616,7 @@ gh_next() {
   while IFS=$'\t' read -r created n title url; do
     [ -n "$n" ] || continue
     # The listing can lag a close by a few seconds; read the issue itself before trusting it.
-    state=$(gh issue view --repo "$OWNER/$REPO" "$n" --json state --jq .state)
+    state=$(gh_any issue view --repo "$OWNER/$REPO" "$n" --json state --jq .state)
     case "$state" in
       OPEN|open) ;;
       *) continue ;;
@@ -621,7 +634,7 @@ gh_next() {
         continue
       fi
       ec=0
-      try_gh gh issue edit --repo "$OWNER/$REPO" "$n" --add-assignee "$login" >/dev/null || ec=$?
+      try_gh gh_any issue edit --repo "$OWNER/$REPO" "$n" --add-assignee "$login" >/dev/null || ec=$?
       if [ "$ec" -eq 3 ]; then
         exit 3
       fi
@@ -647,21 +660,27 @@ gh_next() {
 
 gh_assignees_except() {
   local n="$1" me="$2"
-  gh issue view --repo "$OWNER/$REPO" "$n" --json assignees --jq '[.assignees[].login] | map(select(. != "'"$me"'")) | join(",")'
+  gh_any issue view --repo "$OWNER/$REPO" "$n" --json assignees --jq '[.assignees[].login] | map(select(. != "'"$me"'")) | join(",")'
 }
 
 gh_claim() {
   local n="$1"
-  local login others
-  login=$(gh api user --jq .login)
+  local login others ec
+  login=$(gh_rest_login "$OWNER/$REPO") || {
+    ec=$?
+    [ "$ec" -eq 3 ] || exit "$ec"
+    others=$(gh_assignees_except "$n" "")
+    [ -z "$others" ] || die "already claimed by $others"
+    exit 3
+  }
   others=$(gh_assignees_except "$n" "$login")
   if [ -n "$others" ]; then
     die "already claimed by $others"
   fi
-  run_gh gh issue edit --repo "$OWNER/$REPO" "$n" --add-assignee "$login" >/dev/null
+  run_gh gh_any issue edit --repo "$OWNER/$REPO" "$n" --add-assignee "$login" >/dev/null
   others=$(gh_assignees_except "$n" "$login")
   if [ -n "$others" ]; then
-    gh issue edit --repo "$OWNER/$REPO" "$n" --remove-assignee "$login" >/dev/null 2>&1 || true
+    gh_any issue edit --repo "$OWNER/$REPO" "$n" --remove-assignee "$login" >/dev/null 2>&1 || true
     die "already claimed by $others"
   fi
   printf 'claimed\t%s\t%s\n' "$n" "$login"
@@ -669,31 +688,31 @@ gh_claim() {
 
 gh_label() {
   local n="$1"; shift
-  run_gh gh issue edit --repo "$OWNER/$REPO" "$n" "$@" >/dev/null
+  run_gh gh_any issue edit --repo "$OWNER/$REPO" "$n" "$@" >/dev/null
 }
 
 gh_comment() {
   local n="$1"
   local body
   body=$(cat)
-  run_gh gh issue comment --repo "$OWNER/$REPO" "$n" --body "$body"
+  run_gh gh_any issue comment --repo "$OWNER/$REPO" "$n" --body "$body"
 }
 
 gh_close() {
   local n="$1"
-  run_gh gh issue close --repo "$OWNER/$REPO" "$n"
+  run_gh gh_any issue close --repo "$OWNER/$REPO" "$n"
 }
 
 gh_reopen() {
   local n="$1" state who
-  state=$(gh issue view --repo "$OWNER/$REPO" "$n" --json state --jq .state) || die "cannot read state of $n"
+  state=$(gh_any issue view --repo "$OWNER/$REPO" "$n" --json state --jq .state) || die "cannot read state of $n"
   case "$state" in
     OPEN|open) printf 'already open\t%s\n' "$n"; return ;;
   esac
-  run_gh gh issue reopen --repo "$OWNER/$REPO" "$n" >/dev/null
+  run_gh gh_any issue reopen --repo "$OWNER/$REPO" "$n" >/dev/null
   # The earlier claim belongs to the work that closed it; release it so next can offer the ticket.
-  who=$(gh issue view --repo "$OWNER/$REPO" "$n" --json assignees --jq '[.assignees[].login] | join(",")') || die "cannot read assignees of $n"
-  [ -z "$who" ] || run_gh gh issue edit --repo "$OWNER/$REPO" "$n" --remove-assignee "$who" >/dev/null
+  who=$(gh_any issue view --repo "$OWNER/$REPO" "$n" --json assignees --jq '[.assignees[].login] | join(",")') || die "cannot read assignees of $n"
+  [ -z "$who" ] || run_gh gh_any issue edit --repo "$OWNER/$REPO" "$n" --remove-assignee "$who" >/dev/null
   printf 'reopened\t%s\n' "$n"
 }
 

@@ -24,8 +24,11 @@
 
 set -euo pipefail
 
+# shellcheck source=gh-rest.sh
+. "$(dirname "${BASH_SOURCE[0]}")/gh-rest.sh"
+
 ERR=""
-trap '[ -n "${ERR:-}" ] && rm -f "$ERR"' EXIT
+trap 'rm -f "${ERR:-}"; gh_rest_done' EXIT
 
 usage() {
   cat <<'EOF'
@@ -88,7 +91,7 @@ run_gh() {
 locate_repo() {
   local spec="${1:-}"
   if [ -z "$spec" ]; then
-    spec=$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || true)
+    spec=$(gh_any repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || true)
   fi
   case "$spec" in
     */*) OWNER="${spec%%/*}"; REPO="${spec#*/}" ;;
@@ -104,12 +107,12 @@ db_id() {
 
 cmd_ensure_labels() {
   local name existing
-  existing=$(gh label list --repo "$OWNER/$REPO" --limit 100 --json name --jq '.[].name')
+  existing=$(gh_any label list --repo "$OWNER/$REPO" --limit 100 --json name --jq '.[].name')
   for name in scry:map scry:research scry:prototype scry:interrogation scry:task; do
     if printf '%s\n' "$existing" | grep -xF "$name" >/dev/null; then
       continue
     fi
-    run_gh gh label create --repo "$OWNER/$REPO" "$name" --color "6f42c1" >/dev/null
+    run_gh gh_any label create --repo "$OWNER/$REPO" "$name" --color "6f42c1" >/dev/null
   done
 }
 
@@ -118,7 +121,7 @@ cmd_create_map() {
   local tmp out num url
   tmp=$(mktemp)
   cat > "$tmp"
-  out=$(run_gh gh issue create --repo "$OWNER/$REPO" --title "$title" --label "scry:map" --body-file "$tmp")
+  out=$(run_gh gh_any issue create --repo "$OWNER/$REPO" --title "$title" --label "scry:map" --body-file "$tmp")
   rm -f "$tmp"
   url=$(printf '%s\n' "$out" | tail -n 1)
   num="${url##*/}"
@@ -147,20 +150,20 @@ cmd_create_ticket() {
   esac
   tmp=$(mktemp)
   cat > "$tmp"
-  out=$(run_gh gh issue create --repo "$OWNER/$REPO" --title "$title" --label "scry:${typ}" --body-file "$tmp")
+  out=$(run_gh gh_any issue create --repo "$OWNER/$REPO" --title "$title" --label "scry:${typ}" --body-file "$tmp")
   rm -f "$tmp"
   url=$(printf '%s\n' "$out" | tail -n 1)
   num="${url##*/}"
   child_id=$(db_id "$num")
   if ! api_write --method POST "repos/${OWNER}/${REPO}/issues/${map}/sub_issues" -F "sub_issue_id=${child_id}"; then
-    body=$(gh issue view --repo "$OWNER/$REPO" "$num" --json body --jq .body)
+    body=$(gh_any issue view --repo "$OWNER/$REPO" "$num" --json body --jq .body)
     tmp=$(mktemp)
     printf 'Part of #%s\n\n%s\n' "$map" "$body" > "$tmp"
     attach_ec=0
-    try_gh gh issue edit --repo "$OWNER/$REPO" "$num" --body-file "$tmp" || attach_ec=$?
+    try_gh gh_any issue edit --repo "$OWNER/$REPO" "$num" --body-file "$tmp" || attach_ec=$?
     if [ "$attach_ec" -ne 0 ]; then
       rm -f "$tmp"
-      gh issue close --repo "$OWNER/$REPO" "$num" >/dev/null 2>&1 || true
+      gh_any issue close --repo "$OWNER/$REPO" "$num" >/dev/null 2>&1 || true
       exit "$attach_ec"
     fi
     rm -f "$tmp"
@@ -173,10 +176,10 @@ cmd_wire() {
   local blocker_id body tmp
   blocker_id=$(db_id "$blocker")
   if ! api_write --method POST "repos/${OWNER}/${REPO}/issues/${child}/dependencies/blocked_by" -F "issue_id=${blocker_id}"; then
-    body=$(gh issue view --repo "$OWNER/$REPO" "$child" --json body --jq .body)
+    body=$(gh_any issue view --repo "$OWNER/$REPO" "$child" --json body --jq .body)
     tmp=$(mktemp)
     printf 'Blocked by: #%s\n\n%s\n' "$blocker" "$body" > "$tmp"
-    run_gh gh issue edit --repo "$OWNER/$REPO" "$child" --body-file "$tmp"
+    run_gh gh_any issue edit --repo "$OWNER/$REPO" "$child" --body-file "$tmp"
     rm -f "$tmp"
   fi
 }
@@ -187,7 +190,7 @@ is_blocked() {
   local n="$1" body="$2"
   local raw lines ids id st err
   err=$(mktemp)
-  if ! raw=$(gh api --paginate "repos/${OWNER}/${REPO}/issues/${n}/dependencies/blocked_by" --jq '
+  if ! raw=$(gh_any api --paginate "repos/${OWNER}/${REPO}/issues/${n}/dependencies/blocked_by" --jq '
     (if type == "array" then .
      elif type == "object" and (.blocked_by | type) == "array" then .blocked_by
      else error("invalid blocker response") end)
@@ -216,7 +219,7 @@ is_blocked() {
   fi
   ids=$(printf '%s\n' "$lines" | grep -oE '#[0-9]+' | tr -d '#' | awk '!seen[$0]++' || true)
   for id in $ids; do
-    if ! st=$(gh issue view --repo "$OWNER/$REPO" "$id" --json state --jq .state); then
+    if ! st=$(gh_any issue view --repo "$OWNER/$REPO" "$id" --json state --jq .state); then
       echo "map.sh: cannot read blocker #$id for #$n" >&2
       return 2
     fi
@@ -234,16 +237,16 @@ is_blocked() {
 child_numbers() {
   local map="$1"
   local nums body
-  if nums=$(gh api --paginate "repos/${OWNER}/${REPO}/issues/${map}/sub_issues" --jq '.[] | [.number, .state, (.assignees | length)] | @tsv' 2>/dev/null); then
+  if nums=$(gh_any api --paginate "repos/${OWNER}/${REPO}/issues/${map}/sub_issues" --jq '.[] | [.number, .state, (.assignees | length)] | @tsv' 2>/dev/null); then
     if [ -n "$nums" ]; then
       printf '%s\n' "$nums"
       return
     fi
   fi
-  body=$(gh issue view --repo "$OWNER/$REPO" "$map" --json body --jq .body)
+  body=$(gh_any issue view --repo "$OWNER/$REPO" "$map" --json body --jq .body)
   {
     printf '%s\n' "$body" | grep -E '^[[:space:]]*[-*][[:space:]]*\[[ xX]\]' | grep -oE '#[0-9]+' | tr -d '#' || true
-    gh issue list --repo "$OWNER/$REPO" --state open --limit 100 --json number,body --jq '.[] | select(.body | test("Part of #'"$map"'(\\s|$)")) | .number' 2>/dev/null || true
+    gh_any issue list --repo "$OWNER/$REPO" --state open --limit 100 --json number,body --jq '.[] | select(.body | test("Part of #'"$map"'(\\s|$)")) | .number' 2>/dev/null || true
   } | awk 'NF && !seen[$0]++'
 }
 
@@ -255,7 +258,7 @@ cmd_frontier() {
     case "$listed" in CLOSED|closed) continue ;; esac
     [ "${held:-0}" = 0 ] || continue
     # One read per candidate. The listing can lag, so state and assignees are checked again here.
-    row=$(gh issue view --repo "$OWNER/$REPO" "$n" --json state,assignees,labels,title,url,body --jq '
+    row=$(gh_any issue view --repo "$OWNER/$REPO" "$n" --json state,assignees,labels,title,url,body --jq '
       .state,
       (.assignees | length),
       ([.labels[].name]
@@ -296,7 +299,7 @@ completion_children() {
   local map="$1" native body linked tasks err
   [[ "$map" =~ ^[0-9]+$ ]] || die "map number must be numeric"
   err=$(mktemp)
-  if ! native=$(gh api --paginate "repos/${OWNER}/${REPO}/issues/${map}/sub_issues" --jq '.[].number' 2>"$err"); then
+  if ! native=$(gh_any api --paginate "repos/${OWNER}/${REPO}/issues/${map}/sub_issues" --jq '.[].number' 2>"$err"); then
     if ! grep -qE 'HTTP (404|410)' "$err"; then
       cat "$err" >&2
       rm -f "$err"
@@ -305,8 +308,8 @@ completion_children() {
     native=""
   fi
   rm -f "$err"
-  body=$(gh issue view --repo "$OWNER/$REPO" "$map" --json body --jq .body) || die "cannot read map body"
-  linked=$(gh api --paginate "repos/${OWNER}/${REPO}/issues?state=all&per_page=100" --jq ".[] | select(.pull_request == null) | select((.body // \"\") | test(\"(?m)^Part of #${map}(\\\\s|$)\")) | .number") || die "cannot verify fallback children"
+  body=$(gh_any issue view --repo "$OWNER/$REPO" "$map" --json body --jq .body) || die "cannot read map body"
+  linked=$(gh_any api --paginate "repos/${OWNER}/${REPO}/issues?state=all&per_page=100" --jq ".[] | select(.pull_request == null) | select((.body // \"\") | test(\"(?m)^Part of #${map}(\\\\s|$)\")) | .number") || die "cannot verify fallback children"
   tasks=$(printf '%s\n' "$body" | grep -E '^[[:space:]]*[-*][[:space:]]*\[[ xX]\]' | grep -oE '#[0-9]+' | tr -d '#' || true)
   printf '%s\n' "$native" "$tasks" "$linked" | awk 'NF && !seen[$0]++'
 }
@@ -316,7 +319,7 @@ cmd_children() {
   nums=$(completion_children "$map") || die "cannot enumerate map children"
   while IFS= read -r n; do
     [ -n "$n" ] || continue
-    row=$(gh issue view --repo "$OWNER/$REPO" "$n" --json number,state,title,url --jq '[.number, .state, .title, .url] | @tsv') || die "cannot read child $n"
+    row=$(gh_any issue view --repo "$OWNER/$REPO" "$n" --json number,state,title,url --jq '[.number, .state, .title, .url] | @tsv') || die "cannot read child $n"
     [[ "$row" == "$n"$'\t'* ]] || die "missing or mismatched child $n"
     printf '%s\n' "$row"
   done <<< "$nums"
@@ -324,10 +327,10 @@ cmd_children() {
 
 cmd_close_map() {
   local map="$1" labels state rows n child_state rest
-  labels=$(gh issue view --repo "$OWNER/$REPO" "$map" --json labels --jq '.labels[].name') || die "cannot read map labels"
+  labels=$(gh_any issue view --repo "$OWNER/$REPO" "$map" --json labels --jq '.labels[].name') || die "cannot read map labels"
   # Not grep -q: its early exit can kill printf, and pipefail then calls a map not a map.
   printf '%s\n' "$labels" | grep -xE '(scry|wayfinder):map' >/dev/null || die "issue is not a map"
-  state=$(gh issue view --repo "$OWNER/$REPO" "$map" --json state --jq .state) || die "cannot read map state"
+  state=$(gh_any issue view --repo "$OWNER/$REPO" "$map" --json state --jq .state) || die "cannot read map state"
   case "$state" in
     CLOSED|closed) return 0 ;;
     OPEN|open) ;;
@@ -347,28 +350,28 @@ cmd_close_map() {
 
 assignees_except() {
   local n="$1" me="$2"
-  gh issue view --repo "$OWNER/$REPO" "$n" --json assignees --jq '[.assignees[].login] | map(select(. != "'"$me"'")) | join(",")'
+  gh_any issue view --repo "$OWNER/$REPO" "$n" --json assignees --jq '[.assignees[].login] | map(select(. != "'"$me"'")) | join(",")'
 }
 
 cmd_claim() {
   local n="$1"
   local login others
-  login=$(gh api user --jq .login)
+  login=$(gh_rest_login "$OWNER/$REPO") || exit $?
   others=$(assignees_except "$n" "$login")
   if [ -n "$others" ]; then
     die "already claimed by $others"
   fi
-  run_gh gh issue edit --repo "$OWNER/$REPO" "$n" --add-assignee "$login"
+  run_gh gh_any issue edit --repo "$OWNER/$REPO" "$n" --add-assignee "$login"
   others=$(assignees_except "$n" "$login")
   if [ -n "$others" ]; then
-    gh issue edit --repo "$OWNER/$REPO" "$n" --remove-assignee "$login" >/dev/null 2>&1 || true
+    gh_any issue edit --repo "$OWNER/$REPO" "$n" --remove-assignee "$login" >/dev/null 2>&1 || true
     die "already claimed by $others"
   fi
 }
 
 cmd_view() {
   local n="$1"
-  gh issue view --repo "$OWNER/$REPO" "$n" --json number,title,url,state,body,labels,assignees --jq '
+  gh_any issue view --repo "$OWNER/$REPO" "$n" --json number,title,url,state,body,labels,assignees --jq '
     [
       "number\t\(.number)",
       "title\t\(.title)",
@@ -390,30 +393,31 @@ cmd_parent() {
       repository(owner:$owner,name:$repo){
         issue(number:$number){ parent { number } }
       }
-    }' --jq '.data.repository.issue.parent.number // empty' 2>/dev/null || true)
+    }' --jq '.data.repository.issue.parent.number // empty' 2>/dev/null) ||
+    p=$(gh api "repos/$OWNER/$REPO/issues/$n/parent" --jq .number 2>/dev/null) || p=""
   if [ -n "$p" ]; then
     printf '%s\n' "$p"
     return
   fi
-  body=$(gh issue view --repo "$OWNER/$REPO" "$n" --json body --jq .body)
+  body=$(gh_any issue view --repo "$OWNER/$REPO" "$n" --json body --jq .body)
   printf '%s\n' "$body" | sed -n '1,12p' | grep -E '^Part of #' | head -n 1 | grep -oE '[0-9]+' || true
 }
 
 cmd_body() {
   local n="$1"
-  gh issue view --repo "$OWNER/$REPO" "$n" --json body --jq .body
+  gh_any issue view --repo "$OWNER/$REPO" "$n" --json body --jq .body
 }
 
 cmd_comment() {
   local n="$1"
   local body
   body=$(cat)
-  run_gh gh issue comment --repo "$OWNER/$REPO" "$n" --body "$body"
+  run_gh gh_any issue comment --repo "$OWNER/$REPO" "$n" --body "$body"
 }
 
 cmd_close() {
   local n="$1"
-  run_gh gh issue close --repo "$OWNER/$REPO" "$n"
+  run_gh gh_any issue close --repo "$OWNER/$REPO" "$n"
 }
 
 cmd_update_body() {
@@ -424,7 +428,7 @@ cmd_update_body() {
   if [ -n "$expected" ]; then
     [ -f "$expected" ] || { rm -f "$tmp"; die "expected body snapshot is missing: $expected"; }
     current=$(mktemp)
-    if ! gh issue view --repo "$OWNER/$REPO" "$n" --json body --jq .body > "$current"; then
+    if ! gh_any issue view --repo "$OWNER/$REPO" "$n" --json body --jq .body > "$current"; then
       rm -f "$tmp" "$current"
       die "cannot read current body; refusing update"
     fi
@@ -434,7 +438,7 @@ cmd_update_body() {
     fi
     rm -f "$current"
   fi
-  run_gh gh issue edit --repo "$OWNER/$REPO" "$n" --body-file "$tmp"
+  run_gh gh_any issue edit --repo "$OWNER/$REPO" "$n" --body-file "$tmp"
   rm -f "$tmp"
 }
 

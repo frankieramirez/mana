@@ -256,6 +256,8 @@ class GhDouble(unittest.TestCase):
         script = Path(self.scratch.name) / 'pr-threads'
         script.write_bytes(shown.stdout if shown.returncode == 0
                            else (repo / 'skills/remedy/scripts/pr-threads').read_bytes())
+        # The pinned script stands alone; the current one, used in a shallow clone, reads this beside it.
+        (script.parent / 'gh-rest.sh').write_bytes((repo / 'skills/remedy/scripts/gh-rest.sh').read_bytes())
         return script
 
     def test_same_double_in_every_condition(self):

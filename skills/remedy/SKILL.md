@@ -48,7 +48,7 @@ Parse the invocation for these tokens, then treat the remainder as the target.
 
 ## Platform
 
-GitHub only, including GitHub Enterprise. Confirm the repo is GitHub with `gh repo view` before fetching. If that fails, check the remote: a `gitlab.*` or `bitbucket.*` host means an unsupported forge, so stop and say so rather than running `gh` calls that error confusingly.
+GitHub only, including GitHub Enterprise. Confirm the repo is GitHub with `gh repo view` before fetching. If that fails, check the remote: a `gitlab.*` or `bitbucket.*` host means an unsupported forge, so stop and say so rather than running `gh` calls that error confusingly. A `github.com` remote, or a proxied one, where `gh api repos/OWNER/REPO` still answers means a session that allows only REST: load `references/rest-only.md` and carry on.
 
 On a GHE host, the bundled `gh api graphql` scripts would otherwise target `github.com`. Derive the host from the PR URL when one was passed, else from `gh repo view --json url -q .url`, and pass it as a `GH_HOST=<host>` env prefix **inline on every script call** (shell state does not persist between Bash calls). On `github.com`, drop the prefix.
 
@@ -91,6 +91,7 @@ Targeted mode leaves unrelated feedback unfetched and verifies only its named th
 | `references/scout-prompt.md` | Step 3, only on a large batch | Read-only evidence gatherer, one per file cluster |
 | `references/fixer-prompt.md` | Step 4, Targeted step 2 | The fixer's spec, the `blocked` contract, the return shape |
 | `references/verifier-prompt.md` | Step 4b, every non-empty fix diff | Checks the combined diff against every ask, inline or through a subagent |
+| `references/rest-only.md` | When `gh pr` or GraphQL is refused, or a fetch says `"resolution": "unknown"` | REST forms of the `gh` calls, and threads nobody can resolve |
 
 ## Scripts
 
@@ -100,7 +101,7 @@ Targeted mode leaves unrelated feedback unfetched and verifies only its named th
 |------------|-----------|--------|
 | `fetch` | `PR_NUMBER [OWNER/REPO]` | The four-key JSON object from step 1, with `review_threads` paginated in full |
 | `thread` | `PR_NUMBER COMMENT_NODE_ID [OWNER/REPO]` | `{id, isResolved, isOutdated, path, line}` for the thread holding that comment, exit 1 if none |
-| `resolve` | `THREAD_ID` | `{id, isResolved}` after the `resolveReviewThread` mutation |
+| `resolve` | `THREAD_ID` | `{id, isResolved}` after the `resolveReviewThread` mutation; exit 3 where only REST works |
 
 `scripts/turn.sh -- <command>` runs the full validation when no other session on the machine is running one. `references/publication.md` says when.
 
@@ -111,7 +112,7 @@ Targeted mode leaves unrelated feedback unfetched and verifies only its named th
 - All unresolved threads evaluated
 - Valid fixes committed and pushed
 - Every fix checked against its ask before commit
-- Handled threads resolved silently; questions and human decisions left open
+- Handled threads resolved silently, or listed with links where only REST works; questions and human decisions left open
 - Zero comments created or edited on the PR
 - Each skipped item explained to the user, with paste-ready wording
 - `items.json`, `summary.md`, and `metadata.json` on disk under the run directory

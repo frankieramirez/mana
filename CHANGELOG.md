@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.46.2
+
+- `remedy`, `ward`, `mend`, `scry`, and every skill that uses `tickets.sh` run in sessions that allow only `gh api`, such as cloud threads. Their scripts used to stop at the first `gh pr`, `gh issue`, or `gh repo view`. A shared `gh-rest.sh` tries plain `gh` first and repeats the call over REST only when GraphQL is refused and the repository still answers. An outage or a spent rate limit is not a refusal, so it fails as before.
+- Two things stay impossible there, and the skills say so. REST cannot show or change whether a review thread is resolved, so `remedy` and `ward` judge every thread against the code, leave handled ones open, and list their links. A session without a GitHub user cannot be assigned a ticket, so `claim` and `next --claim` exit 3 and `cast` looks for an open pull request on the ticket before it continues unclaimed.
+- `mend` refuses to continue over REST unless every push URL equals origin's fetch URL and GitHub holds the head commit origin served.
+
 ## 0.46.1
 
 - `reveal` and `cast` can open and update pull requests in sessions that allow only `gh api`, such as cloud threads. `open-pr.sh` used to stop there with "cannot resolve repository". It now runs the same preflight, write, and mergeability check over REST on the origin repository, after confirming that GitHub holds the base commit origin served.

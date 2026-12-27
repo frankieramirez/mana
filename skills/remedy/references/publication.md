@@ -111,6 +111,8 @@ The `id` this returns wins over anything from the fetch. Then resolve:
 GH_HOST=<derived-host> bash "<SKILL_DIR>/scripts/pr-threads" resolve THREAD_ID
 ```
 
+Exit 3 means this session cannot resolve threads at all. Stop calling it, set `resolved` to false on each one, and follow `references/rest-only.md` for the report.
+
 `pr_comments` and `review_bodies` have no resolve mechanism. Nothing happens on GitHub for them at all; they are reported in the summary only.
 
 Set `resolved` on each thread item in `items.json` as you go, true or false, so step 9 can list `resolved_thread_ids` and `left_open_thread_ids` without a second pass.
@@ -123,7 +125,7 @@ In Targeted mode, repeat the comment-to-thread lookup from `references/targeted-
 GH_HOST=<derived-host> bash "<SKILL_DIR>/scripts/pr-threads" fetch PR_NUMBER OWNER/REPO
 ```
 
-`review_threads` should contain only the threads you intentionally left open. Top-level comments and review bodies still appear; that is expected.
+`review_threads` should contain only the threads you intentionally left open, unless the fetch says `"resolution": "unknown"`, where every thread stays listed and the code is the check. Top-level comments and review bodies still appear; that is expected.
 
 **If threads you meant to close are still open**, return to the selected mode's judgment for those alone. Two fix-and-verify rounds is the limit. After that, stop and tell the user what keeps reappearing in <area>, what has already been fixed, and that repeated rounds on one spot usually point at a design problem.
 

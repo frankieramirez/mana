@@ -78,13 +78,15 @@ bash "<SKILL_DIR>/scripts/tickets.sh" <adapter flags> next <ready string> --clai
 
 Empty output means nothing is ready. Say so in one line and stop; a loop that calls this on a schedule should stay quiet. `--claim` assigns the ticket only while it is still open, still carries the ready label, and is still unblocked; otherwise the script releases it and tries the next candidate. The first field is the ticket id. Do not call `claim` again on this path.
 
+Exit 3 means nobody can be assigned from here: the token cannot write, or the session has no GitHub user, as in some cloud threads. Run the same command without `--claim`. An unclaimed ticket stays at the front of the queue, so before starting, look for an open pull request that already names it (`gh api -X GET repos/OWNER/REPO/pulls -f state=open -f per_page=100 --jq '.[] | select("\(.title) \(.body)" | test("#ID\\b")) | .html_url'`). If one does, say so and stop. Otherwise continue unclaimed and note it in the report.
+
 **Id, URL, or local path.** Read the issue or file first to identify its role. If its body contains the exact line `Work kind: build`, load `references/build-progress.md`, report progress, and stop without claiming it or creating a branch. Otherwise claim the ticket before implementation. An explicit ticket id does not have to carry the ready label:
 
 ```bash
 bash "<SKILL_DIR>/scripts/tickets.sh" <adapter flags> claim ID
 ```
 
-`ID` is a tracker id (`42`, `ENG-42`, `PLAT-42`) or a GitHub, Linear, or Jira issue URL; the script extracts the id. Exit 1 with "already claimed by" names the other holder: stop and say who has it. A ticket already assigned to you is fine. Exit 3 means the token cannot write; note it in the report and continue unclaimed.
+`ID` is a tracker id (`42`, `ENG-42`, `PLAT-42`) or a GitHub, Linear, or Jira issue URL; the script extracts the id. Exit 1 with "already claimed by" names the other holder: stop and say who has it. A ticket already assigned to you is fine. Exit 3 means the token cannot write or the session has no GitHub user to assign; note it in the report and continue unclaimed.
 
 Fetch the ticket with its comments:
 

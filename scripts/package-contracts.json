@@ -10,6 +10,7 @@
         "references/settings.md",
         "references/triage-labels.md",
         "references/worktree.md",
+        "scripts/gh-rest.sh",
         "scripts/tickets.sh"
       ],
       "smoke": [
@@ -75,6 +76,7 @@
         "references/tdd.md",
         "scripts/open-pr.sh",
         "scripts/text-frame.sh",
+        "scripts/gh-rest.sh",
         "scripts/tickets.sh",
         "references/debugging.md",
         "references/control-checks.md",
@@ -130,6 +132,7 @@
         "references/build-progress.md",
         "references/scratch.md",
         "references/slicing.md",
+        "scripts/gh-rest.sh",
         "scripts/tickets.sh"
       ],
       "smoke": [
@@ -217,6 +220,7 @@
         "references/weaver.md",
         "scripts/conflict-state",
         "references/pr-target.md",
+        "scripts/gh-rest.sh",
         "scripts/prepare-pr.sh",
         "scripts/turn.sh"
       ],
@@ -264,6 +268,7 @@
         "references/run.md",
         "scripts/map.sh",
         "scripts/run-state.sh",
+        "scripts/gh-rest.sh",
         "scripts/tickets.sh"
       ],
       "smoke": [
@@ -299,10 +304,12 @@
         "references/fixer-prompt.md",
         "references/full-mode.md",
         "references/publication.md",
+        "references/rest-only.md",
         "references/run-artifacts.md",
         "references/scout-prompt.md",
         "references/targeted-mode.md",
         "references/verifier-prompt.md",
+        "scripts/gh-rest.sh",
         "scripts/pr-threads",
         "scripts/turn.sh"
       ],
@@ -386,6 +393,7 @@
         "references/voice.md",
         "scripts/prove.sh",
         "scripts/review.sh",
+        "scripts/gh-rest.sh",
         "scripts/tickets.sh",
         "references/control-evidence.md",
         "scripts/conform.sh",
@@ -439,6 +447,7 @@
         "references/scratch.md",
         "references/ship.md",
         "scripts/map.sh",
+        "scripts/gh-rest.sh",
         "scripts/tickets.sh"
       ],
       "smoke": [
@@ -474,6 +483,7 @@
         "references/issue-tracker-local.md",
         "references/issue-tracker-other.md",
         "references/triage-labels.md",
+        "scripts/gh-rest.sh",
         "scripts/tickets.sh"
       ],
       "smoke": [
@@ -494,6 +504,7 @@
         "references/archmage.md",
         "references/interrogate.md",
         "references/out-of-scope.md",
+        "scripts/gh-rest.sh",
         "scripts/tickets.sh",
         "references/debugging.md",
         "references/control-evidence.md",
@@ -574,6 +585,7 @@
         "references/lenses/design-system.md",
         "references/lenses/interaction-states.md",
         "references/lenses/lean.md",
+        "scripts/gh-rest.sh",
         "scripts/tickets.sh",
         "scripts/ultima.sh",
         "references/lenses/delivery.md",
@@ -609,6 +621,7 @@
         "references/scratch.md",
         "references/tracker.md",
         "scripts/map.sh",
+        "scripts/gh-rest.sh",
         "scripts/tickets.sh"
       ],
       "smoke": [
@@ -640,6 +653,8 @@
         "references/ci.md",
         "references/feedback.md",
         "references/watch-state.md",
+        "references/rest-only.md",
+        "scripts/gh-rest.sh",
         "scripts/pr-watch.sh",
         "scripts/turn.sh"
       ],

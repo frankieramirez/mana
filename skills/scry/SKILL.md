@@ -187,6 +187,8 @@ Claim it before any work:
 GH_HOST=<derived-host> bash "<SKILL_DIR>/scripts/map.sh" claim TICKET_NUMBER
 ```
 
+"No GitHub user" with exit 3 means this session can write but cannot be assigned. Keep working on the GitHub map, say in the report that the ticket was not claimed, and do not switch to `references/scratch.md`.
+
 ### 3c. Resolve
 
 Fetch that ticket's body. Zoom into a related or closed ticket only when this question needs it.

@@ -39,6 +39,8 @@ The output is one JSON object with four keys:
 
 **A non-null `pending_review` does not stop the run.** A draft review only matters to workflows that post replies, because GitHub folds those replies into the draft. Nothing here posts, so keep going. Mention the draft in the summary so the user knows it exists.
 
+**A fifth key, `"resolution": "unknown"`,** means GraphQL was refused and the script read the threads over REST. `review_threads` then holds every thread, with null ids. Load `references/rest-only.md` before triage.
+
 When the script errors out, `gh pr view PR_NUMBER --json reviews,comments` together with `gh api repos/{owner}/{repo}/pulls/PR_NUMBER/comments` gives you the same material in rougher form.
 
 **Bot comments land in `pr_comments`.** Automated reviewers that post a top-level comment (architecture-reviewer, CodeRabbit summaries, Copilot, Gemini Code Assist, Sonar) carry real, concrete findings there. Read `pr_comments` bodies in full; a table of `Location | Issue` rows inside a bot comment is a list of findings, one item per row, not a single item.

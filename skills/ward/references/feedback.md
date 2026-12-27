@@ -29,4 +29,6 @@ Fetch fresh published thread contents before resolving. Compare them with the ex
 GH_HOST=<host> gh api graphql -f threadId=<thread-id> -f query='mutation($threadId: ID!) { resolveReviewThread(input: {threadId: $threadId}) { thread { id isResolved } } }'
 ```
 
+A null `data.threadId` means this session cannot resolve threads. Skip the mutation, acknowledge the version you handled, and list the thread as `references/rest-only.md` says. That is not a blocker, and the watch goes on.
+
 This is the only review mutation in this workflow. It creates no reply. Do not post an explanation, approval, review submission, or PR body edit. A permission error leaves the thread open and stops with the failed action identified. Successful resolution must be confirmed by a new snapshot; record it locally. The observed resolved thread needs no acknowledgment. If resolution occurred entirely between polls, keep the report as evidence and reevaluate any new follow-up rather than trusting the earlier verdict.

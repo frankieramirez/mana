@@ -83,4 +83,5 @@ At a terminal outcome, give the PR URL, the stop reason, final confirmed SHA and
 | `references/watch-state.md` | Stage 1 | Snapshot contract, exact acknowledgments, and budget commands |
 | `references/feedback.md` | Stage 2, when feedback appears | Evidence-based verdicts and silent thread resolution |
 | `references/ci.md` | Stage 2, when CI fails | Diagnosis, scoped repair, and one flaky rerun per head |
+| `references/rest-only.md` | When `gh run` or GraphQL is refused, or `data.resolved` is null | REST forms of the `gh` calls, and threads nobody can resolve |
 | `scripts/turn.sh` | Before a push, with the required validation | Run a full suite when no other session on the machine is running one |
