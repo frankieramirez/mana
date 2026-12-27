@@ -74,6 +74,23 @@
       ]
     },
     {
+      "source": "skills/sift/scripts/gh-rest.sh",
+      "destinations": [
+        "skills/conjure/scripts/gh-rest.sh",
+        "skills/cast/scripts/gh-rest.sh",
+        "skills/setup-mana/scripts/gh-rest.sh",
+        "skills/scan/scripts/gh-rest.sh",
+        "skills/attune/scripts/gh-rest.sh",
+        "skills/ultima/scripts/gh-rest.sh",
+        "skills/portal/scripts/gh-rest.sh",
+        "skills/vision/scripts/gh-rest.sh",
+        "skills/scry/scripts/gh-rest.sh",
+        "skills/remedy/scripts/gh-rest.sh",
+        "skills/mend/scripts/gh-rest.sh",
+        "skills/ward/scripts/gh-rest.sh"
+      ]
+    },
+    {
       "source": "skills/scry/scripts/map.sh",
       "destinations": [
         "skills/portal/scripts/map.sh",
@@ -126,6 +143,12 @@
         "skills/sift/scripts/conform.sh",
         "skills/cast/scripts/conform.sh",
         "skills/scan/scripts/conform.sh"
+      ]
+    },
+    {
+      "source": "skills/remedy/references/rest-only.md",
+      "destinations": [
+        "skills/ward/references/rest-only.md"
       ]
     }
   ],

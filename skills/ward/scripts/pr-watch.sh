@@ -2,7 +2,9 @@
 set -euo pipefail
 umask 077
 
-GH="${WARD_GH:-gh}"
+# shellcheck source=gh-rest.sh
+. "$(dirname "${BASH_SOURCE[0]}")/gh-rest.sh"
+GH_REST_GH="${WARD_GH:-gh}"
 ROOT="${WARD_STATE_ROOT:-/tmp/ward-$(id -u)}"
 DIR="" TMP="" LOCKED=0
 HOST="" OWNER="" REPO="" PR="" URL="" HEAD_SHA="" PR_STATE="" PR_JSON=""
@@ -27,7 +29,7 @@ EOF
 die() { printf 'pr-watch.sh: %s\n' "$*" >&2; exit 1; }
 
 gh_call() {
-  if [ -n "$HOST" ]; then GH_HOST="$HOST" "$GH" "$@"; else "$GH" "$@"; fi
+  if [ -n "$HOST" ]; then GH_HOST="$HOST" gh_any "$@"; else gh_any "$@"; fi
 }
 
 json_quote() {
@@ -46,6 +48,7 @@ private_dir() {
 }
 
 cleanup() {
+  gh_rest_done
   if [ -n "$TMP" ]; then rm -rf -- "$TMP"; fi
   if [ "$LOCKED" = 1 ]; then rm -f "$DIR/operation.lock/pid"; rmdir "$DIR/operation.lock"; fi
 }
@@ -216,6 +219,18 @@ fetch_nested_comments() {
   json_lines_join "$records"
 }
 
+# Without GraphQL nobody can say which threads are resolved, so `resolved` is null and there is no thread id.
+fetch_threads_rest() {
+  GH_HOST="$HOST" gh_rest_threads "$OWNER/$REPO" "$PR" \
+    '{kind: "inline", id: "rest-\(.in_reply_to_id // .id)", threadId: null, resolved: null,
+      outdated: (.line == null and .subject_type != "file"), path, line, originalLine: .original_line,
+      startLine: .start_line, originalStartLine: .original_start_line}' \
+    '{id: .node_id, databaseId: .id, url: .html_url, body: (.body // ""), createdAt: .created_at,
+      updatedAt: .updated_at, author: (.user.login // ""), reviewState: ""}' > "$TMP/rest.records" \
+    || die "GitHub review comment fetch failed"
+  sed 's/^/thread:rest-/' "$TMP/rest.records" > "$TMP/threads.records"
+}
+
 fetch_threads() {
   : > "$TMP/threads.records"
   local cursor="" cursor_line rc line nested_info nested_thread nested_cursor key object additions
@@ -223,7 +238,10 @@ fetch_threads() {
     if [ -n "$cursor" ]; then
       gh_call api graphql -f owner="$OWNER" -f repo="$REPO" -F pr="$PR" -f endCursor="$cursor" -f query="$THREAD_QUERY" --jq "$THREAD_JQ" > "$TMP/thread.page"
     else
-      gh_call api graphql -f owner="$OWNER" -f repo="$REPO" -F pr="$PR" -f query="$THREAD_QUERY" --jq "$THREAD_JQ" > "$TMP/thread.page"
+      rc=0
+      GH_HOST="$HOST" gh_rest_graphql "$OWNER/$REPO" -f owner="$OWNER" -f repo="$REPO" -F pr="$PR" -f query="$THREAD_QUERY" --jq "$THREAD_JQ" > "$TMP/thread.page" || rc=$?
+      [ "$rc" -ne 4 ] || { fetch_threads_rest; return; }
+      [ "$rc" -eq 0 ] || die "GitHub review thread fetch failed (exit $rc)"
     fi
     rc=$?
     [ "$rc" -eq 0 ] || die "GitHub review thread fetch failed (exit $rc)" 1

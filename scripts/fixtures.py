@@ -32,6 +32,7 @@ SUITES = [
     ('review merge fixtures', PY + ['scripts/test_review_merge.py']),
     ('persona synchronization fixtures', ['scripts/test-persona.sh']),
     ('open-pr conflict fixtures', ['scripts/test-open-pr.sh']),
+    ('REST-only GitHub fixtures', PY + ['scripts/test_gh_rest.py']),
     ('scry map closeout fixtures', ['scripts/test-scry-map.sh']),
     ('untested list fixtures', PY + ['scripts/test_untested.py']),
     ('scry frontier fixtures', ['scripts/test-scry-frontier.sh']),

@@ -31,7 +31,7 @@ Without `owner/repo`, the script uses `gh repo view` in this checkout. The scrip
 |------|---------|
 | 0 | Done |
 | 1 | Usage or unexpected `gh` failure |
-| 3 | GitHub refused the write (HTTP 403, or "Resource not accessible"). Load `scratch.md` |
+| 3 | GitHub refused the write (HTTP 403, or "Resource not accessible"). Load `scratch.md`. From `claim` with "no GitHub user", continue unclaimed instead |
 
 ## Conventions the script already encodes
 
@@ -41,5 +41,7 @@ Without `owner/repo`, the script uses `gh repo view` in this checkout. The scrip
 - Completion uses `children`, which combines paginated native sub-issues with task-list references and paginated `Part of #<map>` links across all issue states. Native API HTTP 404 or 410 permits fallback discovery; other native read failures and failed fallback reads stop closeout. An empty frontier never proves completion. `close` only closes the supplied issue; use `close-map` for parent closeout.
 - Claim is the assignee. The script refuses when another login already holds the ticket.
 - Stage 3f saves the original body in a private temporary file before reviewing or deriving a replacement, then passes it to `update-body --expected-body`. A mismatch or read failure stops closeout before `close-map`. This is best-effort stale-snapshot detection: a concurrent edit can still land between the comparison and the write, because the two GitHub calls are not an atomic compare-and-swap.
+
+- Where `gh issue` and GraphQL are refused and only `gh api` works, the script runs the same operations over REST. `claim` needs a GitHub user, which such a session may not have.
 
 Do not call `gh issue create`, `gh api .../sub_issues`, or `gh api .../dependencies` yourself. The script is the one place those sequences live.

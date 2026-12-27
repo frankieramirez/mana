@@ -9,6 +9,8 @@ GH_HOST=<host> gh run view <run-id> --repo <owner/repo> --json headSha,status,co
 GH_HOST=<host> gh run view <run-id> --repo <owner/repo> --log-failed
 ```
 
+Where `gh run` is refused, `references/rest-only.md` has the REST calls for the log and the rerun.
+
 When the workflow is still running, its failed job can be investigated immediately through the jobs endpoint and the individual log endpoint:
 
 ```bash

@@ -9,11 +9,17 @@
 #
 # Honors GH_HOST for GitHub Enterprise. Needs only `gh`: every bit of JSON
 # shaping runs through `gh --jq`, so no separate jq binary is required.
+#
+# Where GraphQL is refused, fetch and thread read the same comments over REST. REST has no thread ids
+# and no resolved state, so those are null, and resolve exits 3.
 
 set -euo pipefail
 
+# shellcheck source=gh-rest.sh
+. "$(dirname "${BASH_SOURCE[0]}")/gh-rest.sh"
+
 SCRATCH=""
-trap '[ -n "$SCRATCH" ] && rm -f "$SCRATCH"' EXIT
+trap 'rm -f "${SCRATCH:-}"; gh_rest_done' EXIT
 
 usage() {
   cat <<'EOF'
@@ -26,13 +32,16 @@ usage: pr-threads <subcommand> [args]
                          originalLine, startLine, originalStartLine, comments)
         pr_comments      top-level conversation comments, PR author excluded
         review_bodies    non-empty review submissions, PR author excluded
+      Where GraphQL is refused, review_threads holds every thread, resolved ones
+      too, each with a null id, and the object gains "resolution": "unknown".
 
   thread  <pr-number> <comment-node-id> [owner/repo]
       Print {id, isResolved, isOutdated, path, line} for the thread that
       contains the given comment node id. Exits 1 when no thread matches.
 
   resolve <thread-id>
-      Mark a review thread resolved. Prints {id, isResolved}.
+      Mark a review thread resolved. Prints {id, isResolved}. Exits 3 where
+      GraphQL is refused, because REST cannot resolve a thread.
 
 Without owner/repo the current checkout's repo is used (gh repo view).
 Set GH_HOST=<host> for GitHub Enterprise.
@@ -49,7 +58,7 @@ locate_repo() {
   local spec="${1:-}"
   if [ -z "$spec" ]; then
     # `|| true` keeps set -e from killing the script before the message below.
-    spec=$(gh repo view --json owner,name -q '"\(.owner.login)/\(.name)"' 2>/dev/null || true)
+    spec=$(gh_any repo view --json owner,name --jq '"\(.owner.login)/\(.name)"' 2>/dev/null || true)
   fi
   case "$spec" in
     */*) OWNER="${spec%%/*}"; REPO="${spec#*/}" ;;
@@ -103,8 +112,34 @@ NEXT_CURSOR='(.data.repository.pullRequest.reviewThreads.pageInfo
 query_page() {
   local -a cursor=()
   [ -n "$2" ] && cursor=(-f endCursor="$2")
-  gh api graphql -f owner="$OWNER" -f repo="$REPO" -F pr="$1" ${cursor[@]+"${cursor[@]}"} \
+  gh_rest_graphql "$OWNER/$REPO" -f owner="$OWNER" -f repo="$REPO" -F pr="$1" ${cursor[@]+"${cursor[@]}"} \
     -f query="${4:-$QUERY}" --jq "$3"
+}
+
+REST_HEAD='{id: null, isResolved: null, isOutdated: (.line == null and .subject_type != "file"), path, line'
+
+rest_fetch() {
+  local pr="$1" author threads comments reviews pending filter
+  author=$(gh api "repos/$OWNER/$REPO/pulls/$pr" --jq '.user.login') || return 1
+  threads=$(gh_rest_threads "$OWNER/$REPO" "$pr" \
+    "$REST_HEAD, originalLine: .original_line, startLine: .start_line, originalStartLine: .original_start_line}" \
+    '{id: .node_id, databaseId: .id, author: .user.login, body, url: .html_url, createdAt: .created_at}') || return 1
+  filter='.[] | select(.user.login != "'"$author"'") | select(.body // "" | test("\\S"))'
+  comments=$(gh_any api --paginate "repos/$OWNER/$REPO/issues/$pr/comments" --jq "$filter
+    | {author: .user.login, body, url: .html_url, createdAt: .created_at} | tojson") || return 1
+  reviews=$(gh_any api --paginate "repos/$OWNER/$REPO/pulls/$pr/reviews" --jq "$filter
+    | select(.state != \"PENDING\") | {author: .user.login, state, body, submittedAt: .submitted_at} | tojson") || return 1
+  pending=$(gh_any api --paginate "repos/$OWNER/$REPO/pulls/$pr/reviews" --jq '.[] | select(.state == "PENDING") | .node_id | tojson') || return 1
+  pending=$(sed -n 1p <<<"$pending")
+  printf '{"pending_review":%s,"resolution":"unknown","review_threads":[%s],"pr_comments":[%s],"review_bodies":[%s]}\n' \
+    "${pending:-null}" "$(cut -f2- <<<"$threads" | paste -sd, -)" "$(paste -sd, - <<<"$comments")" "$(paste -sd, - <<<"$reviews")"
+}
+
+rest_thread() {
+  local rows hit
+  rows=$(gh_rest_threads "$OWNER/$REPO" "$1" "$REST_HEAD}" '{node: .node_id}') || return 1
+  hit=$(grep -F "{\"node\":\"$2\"}" <<<"$rows" | cut -f2-) || die "no review thread on PR #$1 contains comment $2"
+  printf '%s}\n' "${hit%%,\"comments\":[*}"
 }
 
 cmd_fetch() {
@@ -129,7 +164,11 @@ cmd_fetch() {
             | { id, isOutdated, path, line, originalLine, startLine, originalStartLine,
                 comments: [.comments.nodes[]
                   | { id, databaseId, author: .author.login, body, url, createdAt }] }
-            | tojson))')
+            | tojson))') || {
+      [ "$?" -eq 4 ] || exit 1
+      rest_fetch "$pr"
+      return
+    }
     if [ -z "$cursor" ]; then
       pending=$(sed -n 2p <<<"$page")
       comments=$(sed -n 3p <<<"$page")
@@ -156,7 +195,11 @@ cmd_thread() {
     page=$(query_page "$pr" "$cursor" "$NEXT_CURSOR"',
       (.data.repository.pullRequest.reviewThreads.nodes[]
        | select(any(.comments.nodes[]; .id == "'"$cid"'"))
-       | { id, isResolved, isOutdated, path, line } | tojson)' "$THREAD_QUERY")
+       | { id, isResolved, isOutdated, path, line } | tojson)' "$THREAD_QUERY") || {
+      [ "$?" -eq 4 ] || exit 1
+      rest_thread "$pr" "$cid"
+      return
+    }
     hit=$(sed -n 2p <<<"$page")
     if [ -n "$hit" ]; then
       printf '%s\n' "$hit"
@@ -170,12 +213,16 @@ cmd_thread() {
 
 cmd_resolve() {
   [ $# -ge 1 ] || die "resolve needs a thread id"
-  gh api graphql -f threadId="$1" --jq '.data.resolveReviewThread.thread' -f query='
+  local ec=0
+  gh_rest_graphql "$(gh_rest_slug || true)" -f threadId="$1" --jq '.data.resolveReviewThread.thread' -f query='
 mutation($threadId: ID!) {
   resolveReviewThread(input: { threadId: $threadId }) {
     thread { id isResolved }
   }
-}'
+}' || ec=$?
+  [ "$ec" -eq 4 ] || return "$ec"
+  echo "pr-threads: this session allows only REST, which cannot resolve a review thread; leave it open" >&2
+  exit 3
 }
 
 main() {

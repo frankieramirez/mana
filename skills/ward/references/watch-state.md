@@ -19,7 +19,7 @@ Pin `pr.url` from the first snapshot for every later command. Numbers and `auto`
 | `snapshot_path` | Saved JSON for this observation |
 | `state_path` | Private directory containing the ledger and local report |
 
-Evaluate items whose `acknowledged` and `data.resolved` are false, regardless of CI status. Read the full `data`, including every finding inside a bot summary. Repeated polls keep showing unhandled items. A failed fetch exits nonzero and leaves the last completed ledger intact; partial output is never evidence of an empty queue. Terminal PR snapshots skip secondary fetches, so their empty checks do not establish a final CI result.
+Evaluate items whose `acknowledged` is false and whose `data.resolved` is not true, regardless of CI status. A null `data.resolved` means GraphQL was refused and nobody can say whether the thread is resolved: load `references/rest-only.md`. Read the full `data`, including every finding inside a bot summary. Repeated polls keep showing unhandled items. A failed fetch exits nonzero and leaves the last completed ledger intact; partial output is never evidence of an empty queue. Terminal PR snapshots skip secondary fetches, so their empty checks do not establish a final CI result.
 
 Record the verdict and evidence before acknowledging. Fixes also require a verified push. Pass the exact key and version you evaluated:
 
@@ -29,7 +29,7 @@ bash "<SKILL_DIR>/scripts/pr-watch.sh" ack <pr-url> <key@version>
 
 A newer observed version rejects an older acknowledgment. Return to evaluation instead of substituting the latest version merely to clear the queue. Head-only changes preserve acknowledgments; changed feedback and an observed resolved-then-reopened thread receive new versions. A close-and-reopen cycle entirely between polls may be invisible. Local history never overrides newer code evidence.
 
-Acknowledgment is local only. A resolved thread needs no acknowledgment; resolution itself follows `feedback.md` and requires a fresh contents check.
+Acknowledgment is local only. A resolved thread needs no acknowledgment; resolution itself follows `feedback.md` and requires a fresh contents check. Where only REST works a thread cannot be resolved, so acknowledge its exact version once it is handled, or every poll shows it again.
 
 ## Reserve before acting
 
