@@ -42,7 +42,7 @@ The list has no file of its own. It is the `## Not tested yet` section of each p
 bash "<SKILL_DIR>/scripts/untested.sh" list
 ```
 
-It reads merged pull requests from the last 90 days. Add `--repo OWNER/REPO` for each named repository, `--open` when the person is testing a branch build, and `--since` for another window. On GitHub Enterprise, pass `GH_HOST=<host>` inline. A failed read is unknown, never an empty list.
+It reads merged pull requests from the last 90 days. Add `--repo OWNER/REPO` for each named repository, which is read along with the current one, `--open` when the person is testing a branch build, and `--since` for another window. On GitHub Enterprise, pass `GH_HOST=<host>` inline. A failed read is unknown, never an empty list.
 
 Read the places as a person would: `iPhone` and `a real iPhone` are one place. A `Test places:` line in the project's `## Agent skills` block gives the preferred names. Sort `unplaced` lines yourself from their text.
 
@@ -52,7 +52,7 @@ For `backlog`, or when the list is empty and the person expected something, also
 bash "<SKILL_DIR>/scripts/untested.sh" loose
 ```
 
-Those are sentences matched on wording. Drop the ones that only explain a rule or say an unrelated check was skipped. Turn each real gap into the same shape as a line: a place, what to do, what should happen. Read the pull request when the sentence is too thin to act on.
+It covers the same 90 days. Those are sentences matched on wording, plus any prose left under the section's heading. Drop the ones that only explain a rule or say an unrelated check was skipped. Turn each real gap into the same shape as a line: a place, what to do, what should happen. Read the pull request when the sentence is too thin to act on.
 
 With `list`, report the counts and lines and stop here.
 
@@ -83,7 +83,7 @@ Give a time only when you have a basis for it. Ask once for all of them, then wa
 
 ## Stage 4: Record
 
-Tick each line the answer settles, using the id from Stage 1:
+Tick each line the answer settles, using the id from Stage 1. Run these one at a time, because each one rewrites the whole description:
 
 ```bash
 bash "<SKILL_DIR>/scripts/untested.sh" close <id> passed
@@ -92,7 +92,7 @@ bash "<SKILL_DIR>/scripts/untested.sh" close <id> dropped --note "<the pull requ
 ```
 
 - Record only what the person reported or what you ran. Silence about a step leaves its line unticked, and so does "I think so".
-- A backlog gap has no line yet. Once it has a result, `add` it to its pull request with `--place` and `--text`, then `close` the id that prints. Do not add lines to old pull requests that nobody tested.
+- A backlog gap has no line yet. Once one has a result, `add` every real gap from that pull request with `--place` and `--text`, then `close` only the ids that have a result. `loose` skips a pull request that has a line, so a gap left out here is never shown again. Do not add lines to old pull requests where nothing was tested.
 - A note goes on a pull request others may read. Keep names, account details, and anything from another repository out of it.
 - Exit 3 means this token cannot edit the pull request. Report the results in full so they are not lost.
 

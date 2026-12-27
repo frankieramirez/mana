@@ -34,17 +34,19 @@ usage: untested.sh list  [--repo OWNER/REPO]... [--since YYYY-MM-DD] [--place NA
          --place keeps one place, ignoring case. --since defaults to 90 days ago.
          A line without a bold place is listed under "unplaced". The headings "Not tested",
          "Not checked" and "Not verified", with or without "yet", count as the section.
-  loose  merged pull requests with no such section whose prose admits a gap.
+         A checkbox counts at any indent.
+  loose  merged pull requests with no line in such a section whose prose admits a gap.
+         Prose straight under the heading counts whatever its wording.
            loose  <pull request> <merged date> <title> <sentence>
            total  <pull requests with a gap> <pull requests read> <since>
-         --since defaults to 30 days ago. Matched on wording, so read before trusting.
+         --since defaults to 90 days ago. Matched on wording, so read before trusting.
   add    puts one line in the pull request's list, creating the section when it is missing.
          An identical unticked line is left alone.
   close  ticks one line and writes the result and today's date after it.
          failed and dropped need --note.
 
   PR is a number or OWNER/REPO#number. ID is what list and add print.
-  Fields are tab separated. The repository defaults to the origin remote.
+  Fields are tab separated. list and loose read the origin remote's repository, and --repo adds more.
   Exit 3 means this token cannot edit the pull request.
 EOF_USAGE
 }
@@ -83,7 +85,7 @@ days_ago() {
 }
 
 # Shared by every awk program below: where the section starts and ends, what a line is, and its key.
-# The key is a checksum of the line without its checkbox, so it survives reordering.
+# The key is a checksum of the whole item without its checkbox, so it survives reordering.
 cat >"$TMP/lib.awk" <<'AWK'
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
 function key(s,   i, h) {
@@ -92,30 +94,58 @@ function key(s,   i, h) {
   for (i = 1; i <= length(s); i++) h = (h * 131 + ord[substr(s, i, 1)]) % 16777213
   return sprintf("%06x", h)
 }
-function begin_body() { section = 0; fence = 0; seen = 0 }
+function begin_body() { section = 0; fence = ""; seen = 0; pending = 0 }
+# Opens or closes a code fence and returns 1 when the line did either. A fence closes only on its own
+# character, at least as long, alone on the line. Backticks that end on the same line are inline code.
+function fenced(line,   marker, rest) {
+  if (!match(line, /^[ \t]*(```+|~~~+)/)) return 0
+  marker = trim(substr(line, 1, RLENGTH)); rest = trim(substr(line, RLENGTH + 1))
+  if (fence == "") {
+    if (marker ~ /^`/ && rest ~ /`/) return 0
+    fence = marker
+    return 1
+  }
+  if (substr(marker, 1, 1) != substr(fence, 1, 1) || length(marker) < length(fence) || rest != "") return 0
+  fence = ""
+  return 1
+}
 # Sets kind to "heading", "item", "more", or "" for the line, and content, ticked for an item.
+# seen says that the section holds an item, because a heading alone lists nothing.
 function classify(line,   text, level, marker) {
   kind = ""
-  if (line ~ /^[ \t]*(```|~~~)/) { fence = !fence; return }
-  if (fence) return
+  if (fenced(line) || fence != "") return
   if (line ~ /^#+[ \t]/) {
     marker = line; sub(/[ \t].*$/, "", marker); level = length(marker)
     text = line; sub(/^#+[ \t]+/, "", text); sub(/[ \t]*#*[ \t]*$/, "", text)
     text = tolower(text); gsub(/[*_:.]/, "", text); text = trim(text)
-    if (text ~ /^not (yet )?(tested|checked|verified)( yet)?$/) { section = level; seen = 1; kind = "heading" }
+    if (text ~ /^not (yet )?(tested|checked|verified)( yet)?$/) { section = level; kind = "heading" }
     else if (section && level <= section) section = 0
     return
   }
   if (!section) return
-  if (line ~ /^ ?[-*+][ \t]+/) {
-    content = line; sub(/^ ?[-*+][ \t]+/, "", content)
+  if (line ~ /^ ?[-*+][ \t]+/ || line ~ /^[ \t]+[-*+][ \t]+\[[ xX]\]/) {
+    content = line; sub(/^[ \t]*[-*+][ \t]+/, "", content)
     ticked = (content ~ /^\[[xX]\]/)
     sub(/^\[[ xX]\][ \t]*/, "", content)
     content = trim(content)
-    if (content != "") kind = "item"
+    if (content != "") { kind = "item"; seen = 1 }
     return
   }
   if (line ~ /^[ \t]+[^ \t]/) kind = "more"
+}
+# An item is its first line plus the indented lines after it. Both return 1 when one is complete,
+# with item_text, item_ticked, and item_at, the number of its first line.
+function collect(line,   complete) {
+  classify(line)
+  if (kind == "more" && pending) { next_text = next_text " " trim(line); return 0 }
+  complete = finish()
+  if (kind == "item") { pending = 1; next_text = content; next_ticked = ticked; next_at = NR }
+  return complete
+}
+function finish() {
+  if (!pending) return 0
+  pending = 0; item_text = next_text; item_ticked = next_ticked; item_at = next_at
+  return 1
 }
 AWK
 
@@ -135,12 +165,20 @@ read_prs() {
 }
 
 read_all() {
-  local since=$1 state=$2 repo
-  [ "${#REPOS[@]}" -gt 0 ] || REPOS=("$(origin_repo)")
+  local since=$1 state=$2 repo own code=0
+  # Outside a checkout there is no repository for --repo to add to.
+  if own=$(origin_repo 2>"$TMP/err"); then
+    REPOS=("$own" ${REPOS[@]+"${REPOS[@]}"})
+  elif [ "${#REPOS[@]}" -eq 0 ]; then
+    cat "$TMP/err" >&2
+    exit 1
+  fi
+  printf '%s\n' "${REPOS[@]}" | awk '!had[tolower($0)]++' >"$TMP/repos"
   : >"$TMP/prs"
-  for repo in "${REPOS[@]}"; do
-    read_prs "$repo" "$since" "$state" >>"$TMP/prs" || exit $?
-  done
+  while IFS= read -r repo <&3; do
+    read_prs "$repo" "$since" "$state" >>"$TMP/prs" || code=$?
+    [ "$code" -eq 0 ] || { echo "untested.sh: cannot read $repo" >&2; exit "$code"; }
+  done 3<"$TMP/repos"
 }
 
 list() {
@@ -149,9 +187,8 @@ list() {
   read_all "$since" "$state"
   cat >"$TMP/list.awk" <<'AWK'
 function flush(   name, text, low) {
-  if (!pending) return
-  pending = 0
-  name = "unplaced"; text = content_kept
+  if (item_ticked) return
+  name = "unplaced"; text = item_text
   if (match(text, /^\*\*[^*]+\*\*/)) {
     name = trim(substr(text, 3, RLENGTH - 4)); sub(/:$/, "", name)
     text = substr(text, RLENGTH + 1); sub(/^[ \t]*[:.]?[ \t]*/, "", text)
@@ -160,11 +197,11 @@ function flush(   name, text, low) {
   if (want != "" && low != tolower(want)) return
   gsub(/\t/, " ", text)
   if (!(low in count)) { order[++places] = low; shown[low] = name }
-  rows[low, ++count[low]] = "item\t" id "\t" date "\t" title "\t" text
+  rows[low, ++count[low]] = "item\t" pr "/" key(item_text) "\t" date "\t" title "\t" text
   total++
 }
 /^\036/ {
-  flush()
+  if (finish()) flush()
   split(substr($0, 2), f, "\t")
   begin_body()
   date = f[4] == "" ? (f[5] == "open" ? "open" : "") : substr(f[4], 1, 10)
@@ -174,14 +211,9 @@ function flush(   name, text, low) {
   next
 }
 !use { next }
-{
-  classify($0)
-  if (kind == "more" && pending) { content_kept = content_kept " " trim($0); next }
-  flush()
-  if (kind == "item" && !ticked) { pending = 1; content_kept = content; id = pr "/" key(content) }
-}
+collect($0) { flush() }
 END {
-  flush()
+  if (finish()) flush()
   for (n = places; n > 0; n--) {
     best = 0
     for (i = 1; i <= places; i++)
@@ -209,7 +241,7 @@ function admits(s) {
 }
 function flush(   i) {
   if (!seen && hits) { gaps++; for (i = 1; i <= hits; i++) print "loose\t" pr "\t" date "\t" title "\t" hit[i] }
-  hits = 0; label = 0
+  hits = 0; label = 0; under = 0
 }
 /^\036/ {
   flush()
@@ -224,8 +256,18 @@ function flush(   i) {
 !use { next }
 {
   classify($0)
-  if (fence || /^#/) next
+  if (/^#/) under = kind == "heading"
+  if (fence != "" || /^#/) next
   gsub(/\t/, " ")
+  # The heading already says that the first paragraph under it is a gap. under is 2 inside that paragraph.
+  if (under) {
+    s = trim($0)
+    if (s == "") { if (under == 2) under = 0; next }
+    if (under == 2) { hit[hits] = hit[hits] " " s; next }
+    if (s ~ /^<!--.*-->$/) next
+    under = 0
+    if (kind != "item" && tolower(s) !~ /^[*_(]*(none|nothing|n\/a)([.!)*_]|$)/) { hit[++hits] = s; under = 2; next }
+  }
   # A bare label such as "**Not checked:**" says nothing alone, so its bullets go with it.
   if (label && /^ *[-*+] /) { s = trim($0); sub(/^[-*+] +(\[[ xX]\] +)?/, "", s); hit[label] = hit[label] " " s; next }
   if (label && !/^ *$/) label = 0
@@ -272,10 +314,21 @@ write_body() {
 # The line number of the item with this key and tick state.
 find_item() {
   LC_ALL=C awk -v wanted="$1" -v state="$2" -f "$TMP/lib.awk" -f /dev/stdin "$3" <<'AWK'
+function check() { if (!found && item_ticked == state && key(item_text) == wanted) found = item_at }
 BEGIN { begin_body() }
-{ sub(/\r$/, ""); classify($0) }
-kind == "item" && ticked == state && key(content) == wanted && !found { found = NR }
-END { if (found) print found }
+{ sub(/\r$/, "") }
+collect($0) { check() }
+END { if (finish()) check(); if (found) print found }
+AWK
+}
+
+# The key of the item that starts on this line.
+key_at() {
+  LC_ALL=C awk -v at="$1" -f "$TMP/lib.awk" -f /dev/stdin "$2" <<'AWK'
+BEGIN { begin_body() }
+{ sub(/\r$/, "") }
+collect($0) && item_at == at { print key(item_text) }
+END { if (finish() && item_at == at) print key(item_text) }
 AWK
 }
 
@@ -355,12 +408,12 @@ close_item() {
     NR != at { print; next }
     {
       cr = sub(/\r$/, "") ? "\r" : ""
-      match($0, /^ ?[-*+][ \t]+/)
+      match($0, /^[ \t]*[-*+][ \t]+/)
       head = substr($0, 1, RLENGTH); rest = substr($0, RLENGTH + 1)
       sub(/^\[ \][ \t]*/, "", rest); sub(/[ \t]+$/, "", rest)
       print head "[x] " rest " (" ENVIRON["SUFFIX"] ")" cr
     }' "$TMP/body" >"$TMP/new"
-  hash=$(LC_ALL=C awk -v at="$at" -f "$TMP/lib.awk" -f <(echo 'BEGIN { begin_body() } { sub(/\r$/, ""); classify($0) } NR == at { print key(content) }') "$TMP/new")
+  hash=$(key_at "$at" "$TMP/new")
   write_body "$hash" 1
   printf '%s\t%s\n' "$result" "$id"
 }
@@ -402,13 +455,16 @@ done
 
 command -v gh >/dev/null 2>&1 || die "gh is not on PATH"
 case "$command" in
+  add | close) [ "${#REPOS[@]}" -eq 0 ] || die "$command takes the repository in its target, as in OWNER/REPO#42" ;;
+esac
+case "$command" in
   list)
     [ "${#ARGS[@]}" -eq 0 ] || die "list takes no target"
     list "${SINCE:-$(days_ago 90)}" "$PLACE" "$OPEN"
     ;;
   loose)
     [ "${#ARGS[@]}" -eq 0 ] || die "loose takes no target"
-    loose "${SINCE:-$(days_ago 30)}"
+    loose "${SINCE:-$(days_ago 90)}"
     ;;
   add)
     [ "${#ARGS[@]}" -eq 1 ] || die "add needs one pull request"

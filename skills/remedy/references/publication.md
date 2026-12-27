@@ -167,7 +167,7 @@ Open questions (n)     [thread left open]
   - <file:line>: <the question, and the answer from the code if you have one>
 
 Not tested yet (n)     [only a device or live service can settle it]
-  - [ ] **<place>**: <what to do>. <what should happen>.
+- [ ] **<place>**: <what to do>. <what should happen>.
 
 Pushed: <sha> to <branch>
 Verified: <n of n fixes matched their ask, naming any item re-dispatched or reverted>
@@ -177,7 +177,7 @@ Retried: <run-id> once, <outcome>          [only when a rerun happened]
 Run: <run dir> (summary.md, items.json)
 ```
 
-A fix whose behavior only a real device, client, or live service can show gets a `Not tested yet` line in that exact form, so it can be pasted under `## Not tested yet` in the PR description. This skill does not edit the description. Use the names on the `Test places:` line of the `## Agent skills` block when there is one, and leave the group out when everything was tested here.
+A fix whose behavior only a real device, client, or live service can show gets a `Not tested yet` line in that exact form, with no indent, so it can be pasted under `## Not tested yet` in the PR description. This skill does not edit the description. Use the names on the `Test places:` line of the `## Agent skills` block when there is one, and leave the group out when everything was tested here.
 
 For `not-addressing`, `declined`, and `question` items, phrase the explanation so the user can paste it into a PR reply if they want to. Do not post it.
 

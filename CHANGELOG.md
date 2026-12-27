@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.47.1
+
+- `trial` finds lines it used to miss. A checkbox counts at any indent, which is how `remedy` printed them for pasting. A line such as ` ```npm test``` ` no longer hides the rest of the description, because only a real opening and closing fence counts. A gap written as prose under the heading shows up in `trial backlog`, which now reads the same 90 days as the list.
+- `--repo` adds a repository to the current one, as the instructions always said, where it used to replace it. `add` and `close` refuse `--repo` and point to `OWNER/REPO#42`, because they ignored it and wrote to the current repository.
+- Two lines that start with the same words have different ids, so `close` ticks the one you meant.
+- Recording a result for one backlog gap adds a line for every other gap in that pull request, since `loose` skips a pull request once it has a line.
+- `reveal` and `cast` read the current description before updating it and carry unticked lines over. `remedy` prints its lines without an indent.
+
 ## 0.47.0
 
 - A new skill, `mirage`, designs a screen or flow in rounds before anyone builds it. It sketches three or four rough directions and stops for your pick, draws every state as a numbered picture, sends the pictures to independent critics with one lens each, fixes what holds up, and brings you the boards with what is left. It does not build the design or edit the spec unless you ask.
