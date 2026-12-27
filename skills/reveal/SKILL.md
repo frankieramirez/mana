@@ -52,7 +52,7 @@ The remainder after any tokens is the target.
 
 ## Stage 1: Scope
 
-Confirm you are in a git checkout and `gh repo view` works. Record:
+Confirm you are in a git checkout and `gh repo view` works. Some cloud sessions refuse it along with `gh pr` and allow only `gh api`; there, take `OWNER/REPO` from the origin remote and use the REST form of each lookup below. Record:
 
 ```
 Branch: <current branch>
@@ -65,6 +65,8 @@ Base: <the PR base when one exists, else `git config branch.<current>.base` when
 gh pr view NUMBER --json number,url,title,headRefName,baseRefName,isCrossRepository,state
 ```
 
+REST: `gh api repos/OWNER/REPO/pulls/NUMBER`, where the same facts are `head.ref`, `base.ref`, and whether `head.repo.full_name` matches the base's.
+
 If `headRefName` is not the current branch, or `isCrossRepository` is true, stop. Say which branch that PR is on.
 
 **Blank.** Look up a PR for this branch:
@@ -72,6 +74,8 @@ If `headRefName` is not the current branch, or `isCrossRepository` is true, stop
 ```bash
 gh pr view --json number,url,title,headRefName,baseRefName,state
 ```
+
+REST: `gh api -X GET repos/OWNER/REPO/pulls -f state=open -f head=OWNER:BRANCH`.
 
 No PR is fine. Stage 4 will create one.
 

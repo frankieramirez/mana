@@ -6,13 +6,16 @@
 #   open-pr.sh [--dry-run] [--draft] [--base BRANCH] [--title TITLE] --body-file PATH [--attach PATH|#alt]...
 #
 # Looks up the current branch's PR. Existing: edit. None: create (title required).
+# Where `gh repo view` is refused, as in cloud sessions that allow only REST, every step uses `gh api`
+# on the origin repository and attach is skipped.
 # Prints TSV fields. Exit 3 on write refusal, 4 on conflicts, 5 on unknown mergeability.
 # Honors GH_HOST.
 set -euo pipefail
 
 ERR=""
 WRITE_OUT=""
-trap 'rm -f "${ERR:-}" "${WRITE_OUT:-}"' EXIT
+PLAIN_BODY=""
+trap 'rm -f "${ERR:-}" "${WRITE_OUT:-}" "${PLAIN_BODY:-}"' EXIT
 
 usage() {
   cat <<'EOF'
@@ -28,6 +31,8 @@ usage: open-pr.sh --check [--base BRANCH]
   Looks up the current branch's PR.
     existing  gh pr edit --body-file --attach
     none      gh pr create --title --body-file --attach
+  Where gh repo view is refused, the same steps run through gh api on the
+  origin repository, without attach. A fork needs gh pr.
 
   Prints:
     base, base_sha, head_sha  the checked snapshot
@@ -156,8 +161,76 @@ check_attach() {
   fi
 }
 
+# The last two path segments, so https, ssh, and proxied remotes all resolve.
+origin_slug() {
+  local url
+  url=$(git remote get-url origin 2>/dev/null) || return 1
+  url=${url%/}
+  url=$(printf '%s\n' "${url%.git}" | sed -E 's#^.*[/:]([^/:]+)/([^/]+)$#\1/\2#')
+  [[ $url =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || return 1
+  printf '%s\n' "$url"
+}
+
+find_pr() {
+  if [ "$REST" -eq 1 ]; then
+    gh api -X GET "repos/$SLUG/pulls" -f state=open -f "head=${SLUG%%/*}:$branch" --jq '.[0] // empty | [.number, .html_url, .base.ref, .head.ref, .head.repo.full_name != .base.repo.full_name] | @tsv'
+  else
+    gh pr list --head "$branch" --state open --json number,url,baseRefName,headRefName,isCrossRepository --jq '.[0] // empty | [.number, .url, .baseRefName, .headRefName, .isCrossRepository] | @tsv'
+  fi
+}
+
+read_mergeability() {
+  if [ "$REST" -eq 1 ]; then
+    gh api "repos/$SLUG/pulls/$number" --jq '[(if .mergeable == true then "MERGEABLE" elif .mergeable == false then "CONFLICTING" else "UNKNOWN" end), .head.sha, .base.ref] | @tsv'
+  else
+    gh pr view "$number" --json mergeable,headRefOid,baseRefName --jq '[.mergeable, .headRefOid, .baseRefName] | @tsv'
+  fi
+}
+
+# Sets CMD to the write without attachments, reading the body from $1.
+write_command() {
+  if [ "$REST" -eq 1 ] && [ "$action" = create ]; then
+    CMD=(gh api -X POST "repos/$SLUG/pulls" -f "title=$TITLE" -f "head=$branch" -f "base=$BASE" -F "body=@$1")
+    [ "$DRAFT" -eq 0 ] || CMD+=(-F draft=true)
+    CMD+=(--jq .html_url)
+  elif [ "$REST" -eq 1 ]; then
+    CMD=(gh api -X PATCH "repos/$SLUG/pulls/$number" -F "body=@$1" --jq .html_url)
+  elif [ "$action" = create ]; then
+    CMD=(gh pr create --base "$BASE" --title "$TITLE" --body-file "$1")
+    [ "$DRAFT" -eq 0 ] || CMD+=(--draft)
+  else
+    CMD=(gh pr edit "$number" --body-file "$1")
+  fi
+}
+
+# Without an upload, a local image path renders broken and shows this machine's folders. Name what is missing instead.
+drop_local_images() {
+  local spec paths=""
+  if [ "${#ATTACH[@]}" -gt 0 ]; then
+    for spec in "${ATTACH[@]}"; do paths+="${spec%%#*}"$'\n'; done
+  fi
+  PATHS=$paths awk '
+    BEGIN { count = split(ENVIRON["PATHS"], path, "\n") }
+    {
+      for (i = 1; i <= count; i++) {
+        if (path[i] == "") continue
+        tail = "](" path[i] ")"
+        while ((at = index($0, tail)) > 0) {
+          for (start = at - 1; start > 0 && substr($0, start, 2) != "!["; start--) ;
+          if (start < 1) break
+          name = substr($0, start + 2, at - start - 2)
+          if (name == "") { name = path[i]; sub(/.*\//, "", name) }
+          $0 = substr($0, 1, start - 1) "_Not attached: " name "_" substr($0, at + length(tail))
+        }
+      }
+      print
+    }' "$BODY"
+}
+
 DRY=0
 CHECK=0
+REST=0
+SLUG=""
 DRAFT=0
 BASE=""
 TITLE=""
@@ -199,8 +272,21 @@ command -v gh >/dev/null 2>&1 || die "gh is not on PATH"
 # Resolve through the same repository gh will write to, including fork upstreams.
 branch=$(git symbolic-ref --quiet --short HEAD) || die "need a branch"
 [ -z "$(git status --porcelain)" ] || die "need a clean working tree"
-repo=$(gh repo view --json url --jq .url) || die "cannot resolve repository"
-existing=$(gh pr list --head "$branch" --state open --json number,url,baseRefName,headRefName,isCrossRepository --jq '.[0] // empty | [.number, .url, .baseRefName, .headRefName, .isCrossRepository] | @tsv') || die "cannot look up pull request"
+default_branch=""
+ERR=$(mktemp)
+if ! repo=$(gh repo view --json url --jq .url 2>"$ERR"); then
+  SLUG=$(origin_slug) && rest=$(gh api "repos/$SLUG" --jq '[.full_name, .default_branch, .fork] | @tsv' 2>/dev/null) || {
+    cat "$ERR" >&2
+    die "cannot resolve repository"
+  }
+  IFS=$'\t' read -r SLUG default_branch fork <<<"$rest"
+  [ "$fork" = false ] || die "origin is a fork, and gh pr is refused here; open the pull request on GitHub"
+  REST=1
+  repo=origin
+fi
+rm -f "$ERR"
+ERR=""
+existing=$(find_pr) || die "cannot look up pull request"
 action=create
 number=""
 url=""
@@ -214,12 +300,17 @@ fi
 if [ -z "$BASE" ]; then
   BASE=$(git config "branch.$branch.base" || true)
 fi
+[ -n "$BASE" ] || BASE=$default_branch
 if [ -z "$BASE" ]; then
   BASE=$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name) || die "cannot resolve base"
 fi
 git check-ref-format "refs/heads/$BASE" >/dev/null || die "invalid base branch: $BASE"
 git fetch --no-tags -- "$repo" "refs/heads/$BASE" >&2 || die "cannot fetch base"
 base_sha=$(git rev-parse FETCH_HEAD)
+# The API host is a guess when origin is a proxy or another GitHub server, so match a commit before writing there.
+if [ "$REST" -eq 1 ]; then
+  gh api "repos/$SLUG/commits/$base_sha" --jq .sha >/dev/null || die "$SLUG on GitHub does not hold the base that origin served"
+fi
 head_sha=$(git rev-parse HEAD)
 preflight=clean
 if git merge-tree --write-tree "$head_sha" "$base_sha" >&2; then
@@ -254,7 +345,11 @@ fi
 
 REASON=""
 ATTACH_OK=1
-ver=$(gh_version) || { ATTACH_OK=0; REASON="gh is missing or silent"; }
+if [ "$REST" -eq 1 ]; then
+  ATTACH_OK=0
+  REASON="gh pr is refused here, and the REST API cannot upload media"
+fi
+ver=$(gh_version) || { ATTACH_OK=0; REASON=${REASON:-"gh is missing or silent"}; }
 if [ "$ATTACH_OK" -eq 1 ]; then
   if ! version_ge "$ver" "2.99.0"; then
     ATTACH_OK=0
@@ -291,13 +386,8 @@ if [ "$action" = create ] && [ -z "$TITLE" ]; then
   die "need --title when this branch has no pull request"
 fi
 
-cmd=(gh)
-if [ "$action" = create ]; then
-  cmd+=(pr create --base "$BASE" --title "$TITLE" --body-file "$BODY")
-  [ "$DRAFT" -eq 0 ] || cmd+=(--draft)
-else
-  cmd+=(pr edit "$number" --body-file "$BODY")
-fi
+write_command "$BODY"
+cmd=("${CMD[@]}")
 if [ "$ATTACH_OK" -eq 1 ]; then
   for spec in "${ATTACH[@]}"; do
     cmd+=(--attach "$spec")
@@ -321,13 +411,9 @@ if [ "$DRY" -eq 1 ]; then
   exit 0
 fi
 
-cmd_plain=(gh)
-if [ "$action" = create ]; then
-  cmd_plain+=(pr create --base "$BASE" --title "$TITLE" --body-file "$BODY")
-  [ "$DRAFT" -eq 0 ] || cmd_plain+=(--draft)
-else
-  cmd_plain+=(pr edit "$number" --body-file "$BODY")
-fi
+PLAIN_BODY=$(mktemp)
+drop_local_images >"$PLAIN_BODY"
+write_command "$PLAIN_BODY"
 
 WRITE_OUT=$(mktemp)
 if [ "$ATTACH_OK" -eq 1 ]; then
@@ -341,13 +427,13 @@ if [ "$ATTACH_OK" -eq 1 ]; then
       ATTACH_OK=0
       REASON="upload refused: unsupported authentication type"
       attach_field=skipped
-      run_gh "${cmd_plain[@]}" >"$WRITE_OUT"
+      run_gh "${CMD[@]}" >"$WRITE_OUT"
     else
       exit "$ec"
     fi
   fi
 else
-  run_gh "${cmd_plain[@]}" >"$WRITE_OUT"
+  run_gh "${CMD[@]}" >"$WRITE_OUT"
 fi
 
 if [ -z "$url" ]; then
@@ -366,7 +452,7 @@ printf 'reason\t%s\n' "$REASON"
 mergeability=unknown
 for attempt in 1 2 3; do
   [ -n "$number" ] || break
-  state=$(gh pr view "$number" --json mergeable,headRefOid,baseRefName --jq '[.mergeable, .headRefOid, .baseRefName] | @tsv' 2>/dev/null || true)
+  state=$(read_mergeability 2>/dev/null || true)
   IFS=$'\t' read -r mergeable remote_head remote_base <<<"$state"
   if [ "$remote_head" = "$head_sha" ] && [ "$remote_base" = "$BASE" ]; then
     case "$mergeable" in
