@@ -260,7 +260,11 @@ fetch_body() {
 
 # GitHub answers an edit with the stored pull request, so the check needs no second read.
 write_body() {
-  local wanted=$1 ticked=$2
+  local wanted=$1 ticked=$2 body
+  # gh ends what it prints with a newline the body does not have, and each edit would add one more.
+  body=$(cat "$TMP/new"; printf x)
+  body=${body%x}
+  printf '%s' "${body%$'\n'}" >"$TMP/new"
   call_gh api -X PATCH "repos/$REPO/pulls/$NUMBER" -F "body=@$TMP/new" --jq '.body // ""' >"$TMP/stored" || exit $?
   [ -n "$(find_item "$wanted" "$ticked" "$TMP/stored")" ] || die "GitHub did not keep the change to $REPO#$NUMBER"
 }

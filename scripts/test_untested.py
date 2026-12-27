@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -150,9 +151,8 @@ class Untested(unittest.TestCase):
         first, second = [r[1] for r in self.rows('list') if r[0] == 'item']
         self.assertEqual(self.run_script('close', second, 'failed', '--note', 'It\nstuck & "froze" \\1'), 'failed\t%s\n' % second)
         body = self.body(7)
-        self.assertRegex(body, r'- \[x\] \*\*iPhone\*\*: Shut it\. \(Failed \d{4}-\d\d-\d\d: It stuck & "froze" \\1\)\r\n')
-        self.assertTrue(body.startswith(before.split('- [ ] **iPhone**: Shut')[0]))
-        self.assertTrue(body.rstrip('\n').endswith('\r\n\r\nCloses #9'))
+        ticked = re.sub(r'Failed \d{4}-\d\d-\d\d', 'Failed DATE', body)
+        self.assertEqual(ticked, before.replace('[ ] **iPhone**: Shut it.', '[x] **iPhone**: Shut it. (Failed DATE: It stuck & "froze" \\1)'))
         self.run_script('close', first.split('widget#')[1], 'passed')
         self.assertEqual(self.rows('list')[-1][1], '0')
         self.assertIn('run list again', self.run_script('close', second, 'passed', code=1))
@@ -170,13 +170,13 @@ class Untested(unittest.TestCase):
     def test_add_creates_the_section_before_the_closing_line_and_does_not_repeat(self):
         self.store(pull(8, 'Intro.\n\nCloses #42\n'), pull(9, None), pull(10, 'Intro.\n\nRobot footer'))
         added = self.run_script('add', '8', '--place', 'iPhone', '--text', 'Open it.  It\nopens.')
-        self.assertEqual(self.body(8), 'Intro.\n\n## Not tested yet\n\n- [ ] **iPhone**: Open it. It opens.\n\nCloses #42\n')
+        self.assertEqual(self.body(8), 'Intro.\n\n## Not tested yet\n\n- [ ] **iPhone**: Open it. It opens.\n\nCloses #42')
         self.assertEqual(self.run_script('add', 'acme/widget#8', '--place', 'iPhone', '--text', 'Open it. It opens.'),
                          added.replace('added', 'exists'))
         self.run_script('add', '8', '--place', 'Watch', '--text', 'Raise it.')
         self.assertIn('It opens.\n- [ ] **Watch**: Raise it.\n\nCloses #42', self.body(8))
         self.run_script('add', '9', '--place', 'iPhone', '--text', 'Open it.')
-        self.assertEqual(self.body(9), '## Not tested yet\n\n- [ ] **iPhone**: Open it.\n')
+        self.assertEqual(self.body(9), '## Not tested yet\n\n- [ ] **iPhone**: Open it.')
         self.run_script('add', '10', '--place', 'iPhone', '--text', 'Open it.')
         self.assertTrue(self.body(10).startswith('Intro.\n\nRobot footer\n\n## Not tested yet\n\n- [ ]'))
         self.assertEqual({r[1] for r in self.rows('list') if r[0] == 'item'} & {added.split('\t')[1].strip()},
