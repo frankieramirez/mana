@@ -284,7 +284,8 @@ class RestOnly(unittest.TestCase):
         self.assertIn('no REST form for: gh pr merge 7', self.any('pr', 'merge', '7', code=1).stderr)
 
     def test_a_passing_failure_is_not_a_refusal(self):
-        for reason in ('gh: API rate limit exceeded for user (HTTP 403)', 'gh: Bad Gateway (HTTP 502)'):
+        for reason in ('gh: API rate limit exceeded for user (HTTP 403)', 'gh: Bad Gateway (HTTP 502)',
+                       'gh: Too Many Requests (HTTP 429)'):
             self.state(graphql=reason, porcelain=reason, issues=[issue(1)])
             self.assertIn(reason, self.any('issue', 'view', '1', '--json', 'state', code=1).stderr)
             self.run_script('remedy/scripts/pr-threads', 'fetch', 7, 'acme/widgets', code=1)

@@ -52,7 +52,7 @@ gh_rest_on() {
   [ ! -e "$GH_REST_MARK" ] || return 0
   if refusal=$(gh_rest_gh api graphql -f query='{__typename}' 2>&1); then return 1; fi
   # An outage or a spent rate limit passes. Switching then would lose the resolved state for nothing.
-  ! printf '%s\n' "$refusal" | grep -iE 'rate limit|HTTP 5[0-9][0-9]|timeout|timed out|error connecting' >/dev/null || return 1
+  ! printf '%s\n' "$refusal" | grep -iE 'rate limit|HTTP (429|5[0-9][0-9])|timeout|timed out|error connecting' >/dev/null || return 1
   gh_rest_gh api "repos/$1" --jq .full_name >/dev/null 2>&1 || return 1
   : >"$GH_REST_MARK"
 }
