@@ -115,6 +115,7 @@ Mergeability: <clean | conflicting: files and base | unknown: reason>
 Attach: <yes | skipped: reason>
 Evidence: <files and what they demonstrate>
 Validation: <command, checked state, outcome, and unverified claims>
+Not tested yet: <none | the count at each place, listed in the PR body>
 Orca: <in-review | not present | failed: reason>
 ```
 

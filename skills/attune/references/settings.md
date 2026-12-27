@@ -10,6 +10,7 @@ Nothing here is required. Every reader falls back, so removing a setting is alwa
 | branches | The `Branches:` line in the `## Agent skills` block | `<id>-<slug>`, so a ticket gives `42-flat-tax` and no ticket gives `flat-tax` | Ticket building, when it creates or renames the working branch |
 | validation | The `Validation:` line in the `## Agent skills` block | Each skill detects a test command from the repo's manifest and docs | Review, feedback resolution, ticket building, merge repair |
 | proof | The `Proof:` line in the block | The capturing skill picks a route from what the host offers | Pull request bodies |
+| places | The `Test places:` line in the block | Pull request bodies use the plain name of the device or service | Pull request bodies, review-feedback summaries, and the pass over untested claims |
 | docs | The `Domain docs:` line in the block, plus whether `CONTEXT.md` or `CONTEXT-MAP.md` exists | Single context, and the file is created by whichever skill first has something to write in it | Anything that reads project vocabulary |
 | peer | The `Peer reviewer:` line in the block | No second opinion reviewer, and the diff never leaves the machine | Review |
 | worktree | `.worktreeinclude` and `orca.yaml` at the repo root | Nothing is copied or shared into a fresh worktree | Orca, when it creates a worktree |

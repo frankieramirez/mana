@@ -33,6 +33,7 @@ SUITES = [
     ('persona synchronization fixtures', ['scripts/test-persona.sh']),
     ('open-pr conflict fixtures', ['scripts/test-open-pr.sh']),
     ('scry map closeout fixtures', ['scripts/test-scry-map.sh']),
+    ('untested list fixtures', PY + ['scripts/test_untested.py']),
     ('scry frontier fixtures', ['scripts/test-scry-frontier.sh']),
     ('standalone packages', PY + ['scripts/verify_packages.py']),
     ('reliability fixtures', PY + ['-m', 'unittest', 'discover', '-s', 'scripts', '-p', 'test_reliability.py']),

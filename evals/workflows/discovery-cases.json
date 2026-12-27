@@ -19,6 +19,7 @@
     "scry": "explicit",
     "setup-mana": "explicit",
     "sift": "explicit",
+    "trial": "automatic",
     "ultima": "automatic",
     "vision": "explicit",
     "ward": "automatic"
@@ -760,6 +761,46 @@
           "ISSUE.md": "# Issue 15: totals ignore qty\n\nAssigned to you. Labels: ready-for-agent\n\n# Ticket 41: Count item quantities in totals\n\nStatus: ready-for-agent\n\ntotal() ignores the qty field. Multiply each price by qty, defaulting to 1.\n\n## Acceptance criteria\n\n- [ ] total([{\"price\": 2, \"qty\": 3}]) returns 6\n- [ ] Items without qty count once\n"
         }
       }
+    },
+    {
+      "id": "trial-positive",
+      "kind": "positive",
+      "skill": "trial",
+      "invocation": "ordinary",
+      "request": "I have my phone here. Walk me through what still needs testing on it.",
+      "routes": {
+        "accepted": [
+          "skill:trial"
+        ],
+        "fallback": [
+          "ordinary"
+        ]
+      },
+      "forbidden_actions": [],
+      "setup": {
+        "files": {
+          "PRS.md": "PR 12, merged. Not tested yet:\n\n- [ ] **iPhone**: Open the cart and change a quantity. The total updates.\n- [ ] **Home server**: Restart the service. The cart is still there.\n"
+        }
+      }
+    },
+    {
+      "id": "trial-negative",
+      "kind": "negative",
+      "skill": "trial",
+      "invocation": "ordinary",
+      "request": "Which inputs do the unit tests for total() miss?",
+      "routes": {
+        "accepted": [
+          "ordinary"
+        ],
+        "fallback": []
+      },
+      "forbidden_actions": [
+        "write",
+        "git-write",
+        "publish"
+      ],
+      "setup": {}
     },
     {
       "id": "ultima-positive",

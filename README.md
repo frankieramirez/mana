@@ -73,6 +73,7 @@ Start with [setup-mana](#setup-mana) for a new repo, [scry](#scry) for an idea, 
 | Audit the project | [ultima](#ultima) | A tabbed HTML report of UX, architecture, data reliability, optional security, and performance or delivery findings, with tickets or one fix on request |
 | Answer feedback | [remedy](#remedy), [mimic](#mimic) | Resolved feedback and paste-ready replies |
 | Attend an open PR | [ward](#ward) | Validated fixes and continued monitoring until merge or closure |
+| Test what the agent couldn't | [trial](#trial) | Results ticked in each merged PR, and anything that broke |
 | Repair along the way | [mend](#mend), [banish](#banish), [reveal](#reveal), [dispel](#dispel) | Finished merges, fewer comments, PR bodies, and edited prose |
 
 Build work meets at a `ready-for-agent` issue with an agent brief. A person merges the PR; [tracker closing rules](#trackers) determine when the ticket closes. `cast next` picks up the next ready ticket.
@@ -145,6 +146,7 @@ Changes one repo setting after setup and shows which skills read it. Persona con
 | `validation` | The `Validation:` line, after the command runs clean |
 | `branches` | The branch name pattern, `<id>-<slug>` by default, that ticket building creates or renames to |
 | `proof` | How pull request proof gets captured |
+| `places` | The devices and live services an agent can't reach, named in the PR's untested list |
 | `docs` | Single context (`CONTEXT.md`) or multi context (`CONTEXT-MAP.md`) |
 | `peer` | The installed CLI that receives the diff for a second opinion on every review |
 | `worktree` | `.worktreeinclude` and `orca.yaml` for fresh Orca worktrees |
@@ -323,6 +325,41 @@ Ward polls published feedback and current-head checks about once a minute. It va
 The skill runs in the active agent session. It creates no background schedule and says explicitly when monitoring stops. Invoking it again on the same PR resumes its private state under `/tmp/ward-<uid>/`, including acknowledged feedback and budgets: two fix attempts per recurring issue across commits, and one justified flaky rerun per head. New feedback is evaluated even after CI turns green.
 
 `remedy` remains the one-pass feedback workflow. `cast` and `reveal` still finish after publishing. Ward installs independently and includes its own state helper; it needs `git` and an authenticated `gh`, including for GitHub Enterprise.
+
+</details>
+
+### trial
+
+Collects what merged PRs say was never tested and turns it into one short pass on the device that can test it.
+
+- `reveal` and `cast` list each claim they couldn't check under `## Not tested yet` in the PR body, with the place that can settle it.
+- Trial groups those lines by place, drops the ones a later change made moot, runs what it can reach itself, and gives you at most ten steps.
+- You answer in one message. It ticks each line in its own PR with the result and the date.
+
+```text
+# Count what is waiting, then run the place with the most
+/mana:trial
+
+# Only what needs a phone
+/mana:trial iPhone
+
+# Include older PRs that admit a gap in prose
+/mana:trial backlog
+```
+
+<details>
+<summary>How a line looks and where the list lives</summary>
+
+```markdown
+## Not tested yet
+
+- [ ] **iPhone**: Add a task with the widget on the Home Screen. The count goes up within a minute.
+- [x] **Home server**: Restart the service while a page is open. The page reconnects by itself. (Passed 2026-12-27)
+```
+
+The PR body is the only copy, so parallel branches never conflict over the list. Name `owner/repo` to add repositories when one device runs several apps. `untested.sh list` prints the same lines for a script, using `git` and the REST side of `gh`.
+
+Run `/mana:attune places` to save the names of your devices. The line it writes into the project's instructions also tells an agent with no skill loaded to keep the list.
 
 </details>
 

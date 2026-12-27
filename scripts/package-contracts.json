@@ -543,6 +543,23 @@
       "smoke": [],
       "project_links": {}
     },
+    "trial": {
+      "required": [
+        "SKILL.md",
+        "references/archmage.md",
+        "scripts/untested.sh"
+      ],
+      "smoke": [
+        {
+          "script": "scripts/untested.sh",
+          "args": [
+            "--help"
+          ],
+          "exit": 0
+        }
+      ],
+      "project_links": {}
+    },
     "ultima": {
       "required": [
         "SKILL.md",
