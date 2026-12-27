@@ -31,7 +31,7 @@ Load this instead of the report. The answer is one bare JSON object, with no cod
 }
 ```
 
-- `status` is `ok` when every reviewer and the checker returned, else `degraded` with the reason in `coverage.notes`. A quick review has one entry in `reviewers`, named `lead`, and no `validator` or `merge` values: use `null`.
+- `status` is `ok` for a quick review that finished, and for a full review when every reviewer and the checker returned and the script did the merge. Otherwise it is `degraded`, with the reason in `coverage.notes`. A quick review has one entry in `reviewers`, named `lead`, and no `validator` or `merge` values: use `null`.
 - `actionable_findings` lists the `#`s the caller may apply: `autofix_class` of `gated_auto` or `manual`, and `owner` of `downstream-resolver`. `triage_groups` only sorts findings by theme and is never an apply queue.
 - `coverage.harvested.late` counts PR feedback that arrived during the review. It is 0 when nothing new came, and both late fields are null without a PR.
 - `ticket` is null and `requirements` is empty when there is no ticket.

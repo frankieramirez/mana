@@ -196,7 +196,7 @@ Maintainers edit `skills/attune/references/archmage.md` and the adjacent `archma
 
 Reviews a branch or PR and returns one report of the problems that hold up.
 
-- A change under 100 lines gets one quick review. A larger one gets separate reviewers and a checker.
+- A change under 100 lines of code and agent instructions gets one quick review. From 100 lines it gets separate reviewers and a checker. Docs, lockfiles, generated files, and snapshots don't count.
 - Checks the ticket's acceptance criteria and every comment already on the PR.
 - Includes dismissed findings and reasons, so you can challenge the report.
 - Runs the real code for up to two blocking findings that reading alone could not settle, in an isolated copy of the reviewed source.
@@ -222,7 +222,7 @@ Reviews a branch or PR and returns one report of the problems that hold up.
 <details>
 <summary>Reviewer roster, review process, and advanced examples</summary>
 
-A full review always has a correctness reviewer and an adversarial one. Changes to a skill, prompt, or `AGENTS.md` add a reviewer for instructions, and the change's main risks add at most two more. The session reads the change too, a script merges duplicates, and a checker who does not see who found what tries to refute the result. `depth:quick` and `depth:full` override the size.
+A full review always has a correctness reviewer and an adversarial one. Changes to a skill, prompt, or `AGENTS.md` add a reviewer for instructions, and the change's main risks add at most two more. The session reads the change too, a script merges duplicates, and a checker who does not see who found what tries to refute the result. `depth:quick` and `depth:full` override the size. A peer reviewer or a file git can't show as text, such as a binary, also makes it full.
 
 | Reviewer | Job | Runs |
 |----------|-----|------|

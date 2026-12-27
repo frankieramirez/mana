@@ -17,7 +17,7 @@ query($owner:String!,$repo:String!,$pr:Int!){
   } } }'
 ```
 
-Where GraphQL is refused, read `repos/OWNER/REPO/issues/N/comments`, `repos/OWNER/REPO/pulls/N/reviews`, and `repos/OWNER/REPO/pulls/N/comments` with `gh api`. REST does not show whether a thread is resolved, so judge each against the code.
+Where GraphQL is refused, read `repos/OWNER/REPO/issues/N/comments`, `repos/OWNER/REPO/pulls/N/reviews`, and `repos/OWNER/REPO/pulls/N/comments` with `gh api`. Add `?per_page=100&page=1` and raise `page` until one comes back with fewer than 100 items, because some hosts stop `--paginate` after the first page. REST does not show whether a thread is resolved, so judge each against the code.
 
 Save the response to `$RUN_DIR/harvest.json` as `{"fetched_at": "<ISO 8601 UTC>", "payload": ...}` once the run directory exists.
 

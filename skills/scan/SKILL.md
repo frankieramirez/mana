@@ -51,7 +51,7 @@ Stop with a one-line reason when `base:` appears with a PR or branch target, two
 
 ## 1. Find the change and what it is for
 
-For the current branch, resolve the base from the branch's PR, else `git config branch.<current>.base`, else the default branch. Take the merge base and read `git diff -U10 <merge-base>`, which includes uncommitted work. If no base resolves, stop: `git diff HEAD` would miss every commit on the branch. For a PR or another branch, read `references/scope.md`, which says how to read it without checking it out.
+For the current branch, use the `base:` token when there is one. Otherwise resolve the base from the branch's PR, else `git config branch.<current>.base`, else the default branch. Take the merge base and read `git diff -U10 <merge-base>`, which includes uncommitted work. If no base resolves, stop: `git diff HEAD` would miss every commit on the branch. For a PR or another branch, read `references/scope.md`, which says how to read it without checking it out.
 
 When there is a PR or a ticket, read `references/feedback-requirements.md`. Every comment already on the PR, and every acceptance criterion, gets an answer in the report.
 
@@ -63,7 +63,7 @@ Write two lines: what the change is for, and the load the project expects, with 
 bash "<SKILL_DIR>/scripts/review.sh" signals --base <merge-base>
 ```
 
-`size` is `quick` under 100 changed lines of code and agent instructions, else `full`. `depth:quick`, `depth:full`, and the person's own words win. The other signals are places to look first. When the script exits 4, count the lines yourself.
+`size` is `quick` under 100 changed lines of code and agent instructions, and `full` from 100 or when a changed file can't be read as text. A `peer:` token or a `Peer reviewer:` line in the `## Agent skills` block makes it full. `depth:quick`, `depth:full`, and the person's own words win over all of that; when they skip a requested peer, say so in the report. The other signals are places to look first. When the script exits 4, count the lines yourself.
 
 Create the run directory:
 

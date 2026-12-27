@@ -82,7 +82,7 @@ You are one reviewer inside a larger code review run by another agent. Rules:
 | `review.sh peer` exit | Meaning | Orchestrator does |
 |---|---|---|
 | 0 (from `--check`) | CLI present, family rule passed, disclosure printed | Drop the local Havoc Demon Hunter from the batch; run the peer in the batch |
-| 2 (from `--check` or a start failure) | Could not start: CLI missing, same family without the token, flag rejected | Keep the local Havoc Demon Hunter; Coverage says `peer: not started (<reason>)` |
+| 2 (from `--check` or a start failure) | Could not start: CLI missing, same family without the token, flag rejected | Keep the local Havoc Demon Hunter, or start it now if the check had passed and you dropped it; Coverage says `peer: not started (<reason>)` |
 | 0 (full run) | `havoc-demon-hunter-peer.json` written and schema-valid | Merge as usual |
 | 3 (full run) | Started, then timed out, returned no JSON, failed the schema, or returned findings that were all malformed | Coverage says `peer: no usable output (<reason>)`; dispatch the local Havoc Demon Hunter in one more capacity-aware call, then collect it before merge |
 

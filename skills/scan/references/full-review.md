@@ -72,7 +72,7 @@ It writes `merged.json`: duplicates joined, weak findings set aside, and numbers
 - **Place** each item in `soft_candidates` with `bucket` set to `primary`, `testing_gaps`, or `residual_risks`. A current P0 or P1 stays primary unless it is a duplicate, wrong, or old.
 - **Add** what the PR's feedback and the ticket turned up, and set `requirement` on a finding that shows a criterion unmet.
 - **Leave confidence alone** unless you inspected something new. Then add `confidence_assessment` with `confidence`, `reason`, and an `evidence` item that was not there before. Agreement between reviewers is not evidence.
-- **Fill** an empty `why_it_matters` from the code, or dismiss the finding.
+- **Fill** an empty `why_it_matters` or `evidence` from the code, with only what you checked, and set `hydration: "artifact"`. If you can't, dismiss the finding.
 
 A finding is actionable when `autofix_class` is `gated_auto` or `manual` and `owner` is `downstream-resolver`. Use `human` only for a named product decision, authority, or outside dependency.
 
