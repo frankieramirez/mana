@@ -71,7 +71,8 @@
         "references/debugging.md",
         "references/control-checks.md",
         "references/control-evidence.md",
-        "scripts/conform.sh"
+        "scripts/conform.sh",
+        "scripts/turn.sh"
       ],
       "smoke": [
         {
@@ -97,6 +98,13 @@
         },
         {
           "script": "scripts/conform.sh",
+          "args": [
+            "--help"
+          ],
+          "exit": 0
+        },
+        {
+          "script": "scripts/turn.sh",
           "args": [
             "--help"
           ],
@@ -193,7 +201,8 @@
         "references/weaver.md",
         "scripts/conflict-state",
         "references/pr-target.md",
-        "scripts/prepare-pr.sh"
+        "scripts/prepare-pr.sh",
+        "scripts/turn.sh"
       ],
       "smoke": [
         {
@@ -203,6 +212,13 @@
         },
         {
           "script": "scripts/prepare-pr.sh",
+          "args": [
+            "--help"
+          ],
+          "exit": 0
+        },
+        {
+          "script": "scripts/turn.sh",
           "args": [
             "--help"
           ],
@@ -271,11 +287,19 @@
         "references/scout-prompt.md",
         "references/targeted-mode.md",
         "references/verifier-prompt.md",
-        "scripts/pr-threads"
+        "scripts/pr-threads",
+        "scripts/turn.sh"
       ],
       "smoke": [
         {
           "script": "scripts/pr-threads",
+          "args": [
+            "--help"
+          ],
+          "exit": 0
+        },
+        {
+          "script": "scripts/turn.sh",
           "args": [
             "--help"
           ],
@@ -567,11 +591,19 @@
         "references/ci.md",
         "references/feedback.md",
         "references/watch-state.md",
-        "scripts/pr-watch.sh"
+        "scripts/pr-watch.sh",
+        "scripts/turn.sh"
       ],
       "smoke": [
         {
           "script": "scripts/pr-watch.sh",
+          "args": [
+            "--help"
+          ],
+          "exit": 0
+        },
+        {
+          "script": "scripts/turn.sh",
           "args": [
             "--help"
           ],

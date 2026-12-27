@@ -232,3 +232,4 @@ Open: <anything left conflicted, or none>
 | `references/sources.md` | Stage 2 | Recover intent from git and GitHub |
 | `references/weaver.md` | Stage 3 | The agent that resolves hunks |
 | `references/checks.md` | Stage 4 | Find and run the project's checks |
+| `scripts/turn.sh` | Stage 4 | Run a full suite when no other session on the machine is running one |

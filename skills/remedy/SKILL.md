@@ -94,13 +94,15 @@ Targeted mode leaves unrelated feedback unfetched and verifies only its named th
 
 ## Scripts
 
-One bash script, `scripts/pr-threads`, with three subcommands. It depends on `gh` alone (all JSON shaping goes through `gh --jq`) and reads `GH_HOST` from the environment.
+`scripts/pr-threads` is a bash script with three subcommands. It depends on `gh` alone (all JSON shaping goes through `gh --jq`) and reads `GH_HOST` from the environment.
 
 | Subcommand | Arguments | Output |
 |------------|-----------|--------|
 | `fetch` | `PR_NUMBER [OWNER/REPO]` | The four-key JSON object from step 1, with `review_threads` paginated in full |
 | `thread` | `PR_NUMBER COMMENT_NODE_ID [OWNER/REPO]` | `{id, isResolved, isOutdated, path, line}` for the thread holding that comment, exit 1 if none |
 | `resolve` | `THREAD_ID` | `{id, isResolved}` after the `resolveReviewThread` mutation |
+
+`scripts/turn.sh -- <command>` runs the full validation when no other session on the machine is running one. `references/publication.md` says when.
 
 `pr-threads -h` prints usage. There is no reply subcommand on purpose; anything you want to say to the reviewer belongs in the summary.
 
