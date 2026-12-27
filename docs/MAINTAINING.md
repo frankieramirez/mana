@@ -63,6 +63,8 @@ python3 -B scripts/fixtures.py
 bash scripts/validate.sh
 ```
 
+The fixture runner drops shell functions your session exports and runs Git's own binary first, so a personal `git` or `gh` wrapper neither slows the suites nor hides their fake `gh`.
+
 Run `scripts/similarity.py` when touching `scan` or `remedy`. Preserve the validator's existing exclusion of `evals/` from the prose dash check. Actual agent runs are optional maintainer commands described in the workflow README; they consume account usage and are outside normal CI.
 
 Every shipped behavior change gets a plugin version bump and changelog entry. Maintainer-only tooling is documented without implying a new runtime dependency for consumers. Keep any remote CI results distinct from local checks.

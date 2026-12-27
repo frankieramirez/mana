@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import shlex
 import shutil
@@ -9,6 +10,7 @@ import subprocess
 import tempfile
 import unittest
 
+import fixtures
 import shared_assets
 import verify_packages
 
@@ -186,6 +188,33 @@ class Packages(unittest.TestCase):
         (self.root / "references/check.md").write_text("Build parent: [parent](../build.md)\n")
         self.contract["project_links"] = {"references/check.md": ["../build.md"]}
         verify_packages.inspect_package(self.root, self.contract)
+
+
+class FixtureEnvironment(unittest.TestCase):
+    def test_operator_wrappers_do_not_reach_a_fixture(self):
+        with tempfile.TemporaryDirectory(prefix="mana wrappers ") as temp:
+            root = Path(temp)
+            wrapper = root / "git"
+            wrapper.write_text('#!/bin/bash\necho wrapped >> "$WRAPPER_LOG"\nexec "$REAL_GIT" "$@"\n')
+            wrapper.chmod(0o755)
+            fake = root / "fake"
+            fake.mkdir()
+            (fake / "gh").write_text("#!/bin/bash\necho fake\n")
+            (fake / "gh").chmod(0o755)
+            log = root / "log"
+            operator = {key: value for key, value in os.environ.items() if not key.startswith("BASH_FUNC_")}
+            operator.update({"REAL_GIT": shutil.which("git"), "WRAPPER_LOG": str(log),
+                             "PATH": str(root) + os.pathsep + operator["PATH"],
+                             "BASH_FUNC_gh%%": "() { echo operator; }"})
+            command = ["bash", "-c", 'git --version >/dev/null; PATH="$1:$PATH"; gh', "_", str(fake)]
+            before = subprocess.run(command, env=operator, capture_output=True, text=True)
+            self.assertEqual(before.stdout, "operator\n")
+            self.assertEqual(log.read_text(), "wrapped\n")
+            env = fixtures.isolated_env(operator)
+            log.unlink()
+            after = subprocess.run(command, env=env, capture_output=True, text=True)
+            self.assertEqual(after.stdout, "fake\n", after.stderr)
+            self.assertFalse(log.exists())
 
 
 class TrackerArguments(unittest.TestCase):
