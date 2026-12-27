@@ -111,12 +111,17 @@ def entry(path):
             'activation': 'explicit' if flag == 'true' else 'automatic'}
 
 
+def in_default_install(path):
+    """False for a skill the skills.sh CLI installs only when named, such as a plain-word alias."""
+    return '\nmetadata:\n  internal: true\n' not in frontmatter(Path(path).read_text())[1]
+
+
 def snapshot(root, exclude=()):
-    """Frozen metadata for every installed entrypoint, with byte digests of each skill folder."""
+    """Frozen metadata for every entrypoint a default install brings, with byte digests of each skill folder."""
     root = Path(root)
     skills = []
     for path in sorted(root.glob('*/SKILL.md')):
-        if path.parent.name in exclude:
+        if path.parent.name in exclude or not in_default_install(path):
             continue
         item = entry(path)
         if item['name'] != path.parent.name:

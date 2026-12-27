@@ -11,7 +11,7 @@ bash scripts/sync-assets.sh
 bash scripts/sync-assets.sh --check
 ```
 
-The first command renders all changes after validating declarations and destinations. The second reports drift without writing. `sync-agent.sh` and `sync-persona.sh` remain scoped compatibility wrappers backed by the same manifest and specialized renderers. New agent declarations still need their entry in `.claude-plugin/plugin.json`.
+The first command renders all changes after validating declarations and destinations. The second reports drift without writing. `sync-agent.sh` and `sync-persona.sh` remain scoped compatibility wrappers backed by the same manifest and specialized renderers. The `aliases` list renders one stub skill per plain-word name, `skills/<name>/SKILL.md` plus its `agents/openai.yaml`, from the target's own description and arguments. Sync refuses an alias that would overwrite a hand-written skill, point at another alias, or name a missing target. New agent declarations still need their entry in `.claude-plugin/plugin.json`.
 
 Exact copies preserve source permissions. Generated persona activation blocks retain the entrypoint's surrounding bytes. All destinations are validated before writes; an I/O failure during writing can still interrupt the batch, so rerun synchronization after resolving it.
 

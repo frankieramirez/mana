@@ -1,6 +1,6 @@
 ---
 name: portal
-description: "Choose the next skill and ticket from the tracker and current branch. Use for /portal, what next, route this issue, pick up where I left off, portal run, or continue this named map or build effort."
+description: "Find what to work on next: the skill and the ticket, read from the tracker and current branch. Use for /portal, what next, route this issue, pick up where I left off, portal run, or continue this named map or build effort."
 argument-hint: "[blank for the whole board | issue id | issue URL | map or build number] [go | run <map-or-build-effort>]"
 disable-model-invocation: true
 ---

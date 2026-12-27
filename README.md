@@ -34,7 +34,26 @@ npx skills add frankieramirez/mana -g
 npx skills add frankieramirez/mana -a codex
 ```
 
-Eight skills run only when you name them: setup-mana, scry, sift, conjure, cast, portal, vision, and banish. Each says so twice, because hosts read different files. Claude Code reads `disable-model-invocation: true` in the `SKILL.md` frontmatter, and Codex reads `policy.allow_implicit_invocation: false` in the skill's `agents/openai.yaml`.
+### Plain names
+
+Four skills also answer to an everyday word. Each one is a pointer to the skill it names, so both spellings run the same instructions.
+
+| Plain name | Same as | What it does |
+|------------|---------|--------------|
+| `/mana:map` | [scry](#scry) | Map a big idea into decision tickets |
+| `/mana:triage` | [sift](#sift) | Triage the issue inbox |
+| `/mana:tickets` | [conjure](#conjure) | File build tickets from a plan |
+| `/mana:build` | [cast](#cast) | Build one ready ticket and open its PR |
+
+The Claude Code plugin includes them. Bare `/map` works there too, unless another command already has that name. A skills.sh install leaves them out unless you ask, because it would overwrite a `build` or `triage` skill you already have. Add the ones you want beside the full install:
+
+```bash
+npx skills add frankieramirez/mana --skill map triage tickets build
+```
+
+### Explicit-only skills
+
+Eight skills run only when you name them: setup-mana, scry, sift, conjure, cast, portal, vision, and banish. So do the four plain names. Each says so twice, because hosts read different files. Claude Code reads `disable-model-invocation: true` in the `SKILL.md` frontmatter, and Codex reads `policy.allow_implicit_invocation: false` in the skill's `agents/openai.yaml`.
 
 ## The loop
 

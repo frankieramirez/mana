@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.45.0
+
+- Four skills answer to a plain word as well as their spell name: `map` runs `scry`, `triage` runs `sift`, `tickets` runs `conjure`, and `build` runs `cast`. Each alias is a generated stub that reads its target's `SKILL.md`, so the instructions live once. The plugin ships all four. A skills.sh install skips them unless `--skill` names them, because a bulk install overwrites any skill already kept under the same word. Aliases run only when named, like their targets.
+- Every skill description opens with what the skill does in an everyday verb, so the slash menu reads without knowing the spell names. Ten changed: `banish`, `cast`, `conjure`, `dispel`, `leyline`, `mend`, `portal`, `remedy`, `scry`, and `sift`. Every trigger phrase stays. `scripts/validate.sh` fails a description that opens with the skill's own name or with "Use when". The discovery group has not been rerun against the new wording.
+
 ## 0.44.24
 
 - `tickets.sh` and `map.sh` read a marker or label list to its end before answering. `grep -q` exits at the first match, and on a loaded machine the `printf` feeding it then died of SIGPIPE, so `pipefail` reported a build parent as unmarked. That failed validation runs that passed when repeated.

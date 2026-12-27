@@ -58,8 +58,69 @@ def render_activation(original, block):
     return (stripped[:fm.end()] + newline + block + newline + stripped[fm.end():]).encode()
 
 
+ALIAS_FILES = ("SKILL.md", "agents/openai.yaml")
+
+
+def frontmatter(text, key):
+    block = re.match(r"\A---\n(.*?)\n---\n", text, re.S)
+    line = re.search(rf"^{key}:[ ]*(.+)$", block.group(1), re.M) if block else None
+    if not line:
+        return None
+    value = line.group(1).strip()
+    return json.loads(value) if value.startswith('"') else value
+
+
+def render_alias(name, target, source):
+    """A second name for a skill: a pointer to the target's SKILL.md, so the instructions live once."""
+    description = frontmatter(source, "description")
+    if not description:
+        raise ValueError(f"alias {name}: {target} has no description")
+    job = re.split(r"(?<=\.)\s(?=[A-Z])", description, maxsplit=1)[0]
+    lines = ["---", f"name: {name}", "description: " + json.dumps(f"Same as {target}. {job} Use for /{name}.", ensure_ascii=False)]
+    hint = frontmatter(source, "argument-hint")
+    if hint:
+        lines.append("argument-hint: " + json.dumps(hint, ensure_ascii=False))
+    # internal: the skills.sh CLI installs an alias only when it is named, because a bulk install
+    # overwrites a skill the user already keeps under the same everyday word.
+    lines += ["disable-model-invocation: true", "metadata:", "  internal: true", "---", ""]
+    body = f"""<!-- Generated alias. Do not edit by hand. -->
+
+# {name.replace("-", " ").capitalize()}
+
+This is another name for the `{target}` skill. The instructions live there.
+
+`<ALIAS_DIR>` is the absolute directory this SKILL.md lives in. Read `<ALIAS_DIR>/../{target}/SKILL.md` in full, then follow it from its start as if the user had typed `/{target}` with the same arguments. While you follow it, `<SKILL_DIR>` means `<ALIAS_DIR>/../{target}`, and every reference and script it names is under that directory. Read the file directly. `{target}` runs only when a user names it, so a skill tool can refuse to load it.
+
+If that file is missing, tell the user that `{name}` needs `{target}` installed beside it, give them `npx skills add frankieramirez/mana --skill {target}`, and stop.
+"""
+    return ("\n".join(lines) + "\n" + body).encode()
+
+
+def plan_aliases(root, manifest):
+    """Checked alias declarations as {name: target}."""
+    declared, aliases = manifest.get("aliases", []), {}
+    if not isinstance(declared, list):
+        raise ValueError("aliases must be a list")
+    for item in declared:
+        fields(item, ("name", "target"))
+        if not all(isinstance(v, str) and re.fullmatch(r"[a-z][a-z0-9-]*", v) for v in item.values()):
+            raise ValueError(f"invalid alias: {item}")
+        if item["name"] in aliases:
+            raise ValueError(f"duplicate alias: {item['name']}")
+        aliases[item["name"]] = item["target"]
+    for name, target in aliases.items():
+        if target in aliases:
+            raise ValueError(f"alias {name} points at another alias: {target}")
+        folder = safe_path(root, f"skills/{name}")
+        extra = [p for p in folder.rglob("*") if p.is_file() and p.relative_to(folder).as_posix() not in ALIAS_FILES]
+        entry = folder / "SKILL.md"
+        if extra or (entry.exists() and "<!-- Generated alias." not in entry.read_text()):
+            raise ValueError(f"alias {name} would overwrite a real skill")
+    return aliases
+
+
 def plan(root, manifest, only=None):
-    fields(manifest, ("version", "copies", "agents", "persona"))
+    fields(manifest, ("version", "copies", "agents", "persona"), ("aliases",))
     if manifest["version"] != 1 or not isinstance(manifest["copies"], list) or not isinstance(manifest["agents"], list):
         raise ValueError("unsupported manifest version or collections")
     updates, sources = {}, set()
@@ -75,6 +136,12 @@ def plan(root, manifest, only=None):
             raise ValueError(f"duplicate destination owner: {value}")
         updates[path] = (data, mode)
 
+    aliases = plan_aliases(root, manifest)
+    if only in (None, "aliases"):
+        for name, target in aliases.items():
+            source = safe_path(root, f"skills/{target}/SKILL.md").read_text()
+            add(f"skills/{name}/SKILL.md", render_alias(name, target, source))
+            add(f"skills/{name}/agents/openai.yaml", b"policy:\n  allow_implicit_invocation: false\n")
     if only in (None, "copies"):
         for item in manifest["copies"]:
             fields(item, ("source", "destinations"))
@@ -100,7 +167,8 @@ def plan(root, manifest, only=None):
         for directory in sorted(skill_root.iterdir()):
             if directory.is_symlink():
                 raise ValueError(f"symlink skill: {directory}")
-            if not directory.is_dir():
+            # An alias has no voice of its own; the skill it points to carries the persona block.
+            if not directory.is_dir() or directory.name in aliases:
                 continue
             base = directory.relative_to(root).as_posix()
             entry = base + "/" + p["entry_destination"]
@@ -146,7 +214,7 @@ def sync(root, manifest, check=False, only=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--only", choices=("agents", "persona", "copies"))
+    parser.add_argument("--only", choices=("agents", "persona", "copies", "aliases"))
     args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent
     try:

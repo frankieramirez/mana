@@ -150,6 +150,12 @@
       "description": "Resolves conflict hunks in an in-progress merge, rebase, cherry-pick, or revert. Keeps both intents when they fit. Edits conflicted files only; never aborts or commits."
     }
   ],
+  "aliases": [
+    { "name": "map", "target": "scry" },
+    { "name": "triage", "target": "sift" },
+    { "name": "tickets", "target": "conjure" },
+    { "name": "build", "target": "cast" }
+  ],
   "persona": {
     "voice": "skills/attune/references/archmage.md",
     "session": "skills/attune/references/archmage-session.md",

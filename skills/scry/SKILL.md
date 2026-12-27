@@ -1,6 +1,6 @@
 ---
 name: scry
-description: "Plan a chunk of work too big for one agent session as a shared map of decision tickets on GitHub, and resolve them one at a time. Use when asked to scry, wayfinder, chart a map, walk a map, take the next ticket on the map, check or close out a build effort, or /scry."
+description: "Map a chunk of work too big for one agent session into decision tickets on GitHub, and resolve them one at a time. Use when asked to scry, wayfinder, chart a map, walk a map, take the next ticket on the map, check or close out a build effort, or /scry."
 argument-hint: "[loose idea | map number | ticket number | build number | issue URL] [you-pick] [pr | no-pr]"
 disable-model-invocation: true
 ---

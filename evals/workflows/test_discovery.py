@@ -78,6 +78,13 @@ class Routes(unittest.TestCase):
         expected = {a + '-' + b if a else c for a, b, c in named}
         self.assertEqual(set(data['first_live_group']), expected)
 
+    def test_aliases_stay_outside_the_catalog_a_default_install_brings(self):
+        aliases = {item['name'] for item in json.loads((run.ROOT / 'scripts/shared-assets.json').read_text())['aliases']}
+        folders = {path.parent.name for path in (run.ROOT / 'skills').glob('*/SKILL.md')}
+        listed = {item['name'] for item in discovery.snapshot(run.ROOT / 'skills')['skills']}
+        self.assertTrue(aliases)
+        self.assertEqual(folders - listed, aliases)
+
     def test_first_live_group_schedule_is_seeded_and_complete(self):
         data = discovery.load_cases()
         first = discovery.schedule(data['first_live_group'])

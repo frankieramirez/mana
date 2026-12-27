@@ -1,6 +1,6 @@
 ---
 name: conjure
-description: "Turn a finished plan, spec, or decision map into a build effort with ready-for-agent tickets, or resume its filing and check progress. Use when asked to file the build tickets, break this spec into issues, turn the plan into tickets, slice the work, resume filing build tickets, check progress and close out a build effort, or /conjure."
+description: "File build tickets from a finished plan, spec, or decision map as one build effort of ready-for-agent tickets, or resume its filing and check progress. Use when asked to file the build tickets, break this spec into issues, turn the plan into tickets, slice the work, resume filing build tickets, check progress and close out a build effort, or /conjure."
 argument-hint: "[map or build number | issue URL | spec path | blank for the plan in this conversation] [you-pick]"
 disable-model-invocation: true
 ---
