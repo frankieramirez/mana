@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.44.23
+
+- `map.sh frontier` reads each open, unassigned child once and skips children the sub-issue listing already shows as closed or assigned. It used to start up to seven `gh` processes per child, including one for every closed child. State and assignees are still checked again on the ticket itself, because the listing can lag, and every unreadable blocker still stops the command.
+
 ## 0.44.22
 
 - Cast, Remedy, Mend and Ward run a full validation through a new `scripts/turn.sh`, which lets one heavy command run at a time across every session on the machine. A suite sizes its workers for every core, so a few sessions validating at once oversubscribed the machine and failed on timeouts that passed when run alone. A waiting session runs anyway after 240 seconds, or after `--wait SECONDS`. `MANA_TURN_SLOTS` allows more than one at a time, and 0 turns waiting off. The kernel releases the lock when its holder exits, and a process the suite leaves behind does not hold it. Without `flock` the command runs at once. Focused tests never wait.
