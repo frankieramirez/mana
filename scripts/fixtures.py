@@ -35,6 +35,7 @@ SUITES = [
     ('REST-only GitHub fixtures', PY + ['scripts/test_gh_rest.py']),
     ('scry map closeout fixtures', ['scripts/test-scry-map.sh']),
     ('untested list fixtures', PY + ['scripts/test_untested.py']),
+    ('design round score fixtures', PY + ['scripts/test_mirage_score.py']),
     ('scry frontier fixtures', ['scripts/test-scry-frontier.sh']),
     ('standalone packages', PY + ['scripts/verify_packages.py']),
     ('reliability fixtures', PY + ['-m', 'unittest', 'discover', '-s', 'scripts', '-p', 'test_reliability.py']),

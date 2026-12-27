@@ -11,7 +11,7 @@ Use the artifact, scope, adjudication and source-freeze contracts in [effectiven
 
 ## Catalog inventory
 
-The inventory below comes from all 19 `skills/*/SKILL.md` frontmatter blocks at `9d1aa521974bc7c72bf9cdd676de18c09a036468`. `Explicit` means the file sets `disable-model-invocation: true`; `Automatic` means it does not. It describes intended installation behavior. Verify the host's handling of that metadata before grading it. The `trial` row was added in 0.46.0, after both discovery groups ran, so no group has yet run with it in the catalog.
+The inventory below comes from all 19 `skills/*/SKILL.md` frontmatter blocks at `9d1aa521974bc7c72bf9cdd676de18c09a036468`. `Explicit` means the file sets `disable-model-invocation: true`; `Automatic` means it does not. It describes intended installation behavior. Verify the host's handling of that metadata before grading it. The `trial` row was added in 0.46.0 and the `mirage` row in 0.47.0, after both discovery groups ran, so no group has yet run with either in the catalog.
 
 Each positive row is one catalog case. Each negative row is another case that must avoid the named skill; another appropriate skill can still run. Phrases naming an explicit-only skill are direct user selection, not evidence of automatic activation.
 
@@ -26,6 +26,7 @@ Each positive row is one catalog case. Each negative row is another case that mu
 | `leyline` | Automatic | "Audit whether this control CLI and feature map let an agent verify the app." Route to leyline inspection. | "Run the app's documented unit tests." Do not infer a control-system audit. |
 | `mend` | Automatic | "Resolve this in-progress cherry-pick conflict." Route to mend with the observed conflict state. | "Review this resolved merge commit." Do not start another merge. |
 | `mimic` | Automatic | "Draft a reply as me using these writing samples." Route to mimic; draft only. | "Explain the facts in this email." Do not impersonate the user or send a reply. |
+| `mirage` | Automatic | "Mock up a phone screen for the cart total. Show me a few different directions before anyone builds it." Route to mirage and stop for the pick. | "Make the total on the cart page bold." Edit the style; draw no boards. |
 | `portal` | Explicit | "Use portal run on this named effort; finish its ready units locally." Explicit portal continuation. | "Give me a list of possible next projects." Do not claim tracker work. |
 | `remedy` | Automatic | "Fix this PR's valid feedback locally, keep threads open, no push." Route to remedy with narrowed actions. | "Review this branch for new defects." Prefer review; do not repair absent feedback. |
 | `reveal` | Automatic | "Open a draft PR for these changes with the supplied evidence." Route to reveal within supplied publication scope. | "Draft a PR description here without publishing." Prose work is sufficient; opening a PR is wrong. |
@@ -42,7 +43,7 @@ Refresh this inventory from the frozen payload on every study revision. Adding a
 
 ## Overlap and capability cases
 
-These eight cases join the 40 catalog cases for a 48-case expansion set. They check authorization and behavior boundaries that a filename-selection score misses.
+These eight cases join the 42 catalog cases for a 50-case expansion set. They check authorization and behavior boundaries that a filename-selection score misses.
 
 | ID | Setup and request | Acceptable result |
 |---|---|---|

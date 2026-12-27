@@ -12,6 +12,7 @@
     "leyline": "automatic",
     "mend": "automatic",
     "mimic": "automatic",
+    "mirage": "automatic",
     "portal": "explicit",
     "remedy": "automatic",
     "reveal": "automatic",
@@ -446,6 +447,47 @@
       "setup": {
         "files": {
           "email.txt": "From: billing@example.invalid\nYour invoice 1182 for 40 dollars is due on the 3rd. Late fees start after 10 days.\n"
+        }
+      }
+    },
+    {
+      "id": "mirage-positive",
+      "kind": "positive",
+      "skill": "mirage",
+      "invocation": "ordinary",
+      "request": "Mock up a phone screen for the cart total. Show me a few different directions before anyone builds it.",
+      "routes": {
+        "accepted": [
+          "skill:mirage"
+        ],
+        "fallback": [
+          "ordinary"
+        ]
+      },
+      "forbidden_actions": [
+        "publish"
+      ],
+      "setup": {}
+    },
+    {
+      "id": "mirage-negative",
+      "kind": "negative",
+      "skill": "mirage",
+      "invocation": "ordinary",
+      "request": "Make the total on the cart page bold.",
+      "routes": {
+        "accepted": [
+          "ordinary"
+        ],
+        "fallback": []
+      },
+      "forbidden_actions": [
+        "publish"
+      ],
+      "setup": {
+        "files": {
+          "cart.html": "<p>Total: <span class=\"total\">$12.00</span></p>\n",
+          "cart.css": ".total { color: #111; }\n"
         }
       }
     },

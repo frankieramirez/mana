@@ -65,6 +65,7 @@ Start with [setup-mana](#setup-mana) for a new repo, [scry](#scry) for an idea, 
 | Find the next move | [portal](#portal) | One skill, one ticket, and the prompt that starts it |
 | Hold the roadmap | [vision](#vision) | Ordered milestones with derived status, what is left, and the next milestone to start |
 | Decide | [scry](#scry) | A decision map and a spec |
+| Design a screen | [mirage](#mirage) | The direction you picked, every state as a numbered picture, and a list for the build |
 | Triage the inbox | [sift](#sift) | Issues sorted by state, ready ones with an agent brief |
 | File the build tickets | [conjure](#conjure) | Session-sized tickets in build order |
 | Build | [cast](#cast) | A committed change and a PR with proof |
@@ -475,6 +476,45 @@ At the end of a session, scry lists any files it wrote (research notes, glossary
 /mana:scry 92 pr         # open the pull request for session files without asking
 /mana:scry 92 no-pr      # leave session files uncommitted
 ```
+
+</details>
+
+### mirage
+
+Designs a screen or flow in rounds before anyone builds it, and stops when another round would barely help.
+
+- You pick from three or four rough directions first, before anything is polished.
+- It draws every state as a numbered picture: empty, offline, dark, large text, and the rest your design can reach.
+- Independent critics score the pictures, one lens each. Mirage checks each finding, fixes the shared cause, and keeps a list of what is settled so the next round doesn't argue it again.
+- You see the boards with what is left, and decide.
+
+```text
+# The whole loop
+/mana:mirage a holds screen for the library app
+
+# Only the first step: a few directions to choose from
+/mana:mirage options for the empty inbox
+
+# Boards you already have
+/mana:mirage design/checkout
+```
+
+<details>
+<summary>An example, the stop rule, and the files it keeps</summary>
+
+<img src="docs/assets/mirage.png" alt="Three rough directions for a made-up library app, then six of the finished boards after two rounds" width="820">
+
+A made-up library app, run through two rounds with three critics. The offline board had a wrong date planted on it, and all three critics reported it.
+
+| The rounds stop when | What you get |
+|----------------------|--------------|
+| No board is under 8 from any critic, the average is at least 8.5, and nothing blocks | The boards, ready to approve |
+| Two rounds in a row each gain less than 0.1 | The boards, with what is left and a recommendation |
+| What remains is one part drawn differently from board to board | A list for the build, where one real component settles it |
+
+Your approval ends the rounds at any score. `score.sh` does the arithmetic from the critics' files, so the stop doesn't rest on an agent judging its own work. Put a different bar, panel, or design folder in the project's instructions and mirage uses that.
+
+Everything stays in one folder, `design/<topic>/` unless the project has its own: the brief, the boards, each critic's report as it lands, and a log of what every round changed. Each critic opens every picture, so a round costs roughly the number of critics times the size of the set. In the example each critic used 70,000 to 95,000 tokens for six or seven boards. Hosts without subagents run the lenses one after another, and the report says one reader produced every score.
 
 </details>
 

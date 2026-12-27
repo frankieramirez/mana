@@ -257,6 +257,25 @@
       "smoke": [],
       "project_links": {}
     },
+    "mirage": {
+      "required": [
+        "SKILL.md",
+        "references/archmage.md",
+        "references/critic.md",
+        "references/files.md",
+        "scripts/score.sh"
+      ],
+      "smoke": [
+        {
+          "script": "scripts/score.sh",
+          "args": [
+            "--help"
+          ],
+          "exit": 0
+        }
+      ],
+      "project_links": {}
+    },
     "portal": {
       "required": [
         "SKILL.md",
